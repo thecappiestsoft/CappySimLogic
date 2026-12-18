@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KapiSimLogic</title>
+  <meta name="description" content="KapiSimLogic – symulator układów logicznych w przeglądarce: bramki, przerzutniki, liczniki, wyświetlacze, tabela prawdy, minimalizacja, mapy Karnaugha, przebiegi czasowe, eksport do Verilog i VHDL. © 2026 CappySoft.pl">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span id="logo"></span><span class="bn">Kapi<b>SimLogic</b></span></div>
+    <input id="title" class="title-in" spellcheck="false" data-l="Nazwa układu|Circuit name" data-lt="title">
+    <nav class="tb-menus">
+      <button class="tb-menu" data-menu="file" data-l="Plik|File">Plik</button>
+      <button class="tb-menu" data-menu="edit" data-l="Edycja|Edit">Edycja</button>
+      <button class="tb-menu" data-menu="sim" data-l="Układ|Circuit">Układ</button>
+      <button class="tb-menu" data-menu="view" data-l="Widok|View">Widok</button>
+      <button class="tb-menu" data-menu="help" data-l="Pomoc|Help">Pomoc</button>
+    </nav>
+    <div class="tb-sep"></div>
+    <div class="tb-icons">
+      <button id="newBtn" class="ib" data-l="Nowy układ|New circuit" data-lt="title">🆕</button>
+      <button id="openBtn" class="ib" data-l="Otwórz (Ctrl+O)|Open (Ctrl+O)" data-lt="title">📂</button>
+      <button id="saveBtn" class="ib" data-l="Zapisz .KapiSimLogic (Ctrl+S)|Save .KapiSimLogic (Ctrl+S)" data-lt="title">💾</button>
+      <button id="printBtn" class="ib" data-l="Drukuj (Ctrl+P)|Print (Ctrl+P)" data-lt="title">🖨️</button>
+      <span class="tb-sep"></span>
+      <button id="undoBtn" class="ib" data-l="Cofnij (Ctrl+Z)|Undo (Ctrl+Z)" data-lt="title">↶</button>
+      <button id="redoBtn" class="ib" data-l="Ponów (Ctrl+Y)|Redo (Ctrl+Y)" data-lt="title">↷</button>
+    </div>
+    <div class="simbar">
+      <button id="runBtn" class="tb-btn run" data-l="▶ Start|▶ Start" data-lt="none">▶ Start</button>
+      <button id="stepBtn" class="ib" data-l="Jeden takt zegara (T)|One clock step (T)" data-lt="title">⏭</button>
+      <button id="resetBtn" class="ib" data-l="Wyzeruj przerzutniki i zegary|Reset flip-flops and clocks" data-lt="title">⟲</button>
+      <select id="speedSel" class="speed" data-l="Szybkość zegara|Clock speed" data-lt="title"><option value="0.5">0,5 Hz</option><option value="1">1 Hz</option><option value="2">2 Hz</option><option value="5">5 Hz</option><option value="10">10 Hz</option></select>
+      <span id="simInfo" class="sim-info"></span>
+    </div>
+    <div class="sp"></div>
+    <div id="styleSeg" class="seg top-seg" data-l="Symbole bramek|Gate symbols" data-lt="title"><button data-style="ansi">ANSI</button><button data-style="iec">IEC</button></div>
+    <button id="expBtn" class="tb-btn pri" data-l="📤 Eksportuj|📤 Export">📤 Eksportuj</button>
+    <button id="langBtn" class="ib txt" title="PL / EN">PL</button>
+    <button id="themeBtn" class="ib" data-l="Jasny / ciemny interfejs|Light / dark interface" data-lt="title">🌓</button>
+    <button id="helpBtn" class="ib" data-l="Pomoc (F1)|Help (F1)" data-lt="title">❔</button>
+  </header>
+  <div class="main">
+    <aside class="left">
+      <div class="pal-q"><input id="palQ" type="search" data-l="🔎 Szukaj elementu…|🔎 Find element…" data-lt="ph"></div>
+      <div id="palette" class="palette"></div>
+    </aside>
+    <div class="center">
+      <section id="stage" class="stage" tabindex="0">
+        <svg id="cv" xmlns="http://www.w3.org/2000/svg"><g id="world"></g><g id="over"></g></svg>
+        <div class="zoombar">
+          <button id="zOut" data-l="Pomniejsz|Zoom out" data-lt="title">−</button>
+          <button id="zoomLbl" data-l="100%|100%" data-lt="title">100%</button>
+          <button id="zIn" data-l="Powiększ|Zoom in" data-lt="title">+</button>
+          <button id="zFit" data-l="Pokaż cały układ (Ctrl+0)|Fit circuit (Ctrl+0)" data-lt="title">⤢</button>
+        </div>
+      </section>
+      <section id="bottom" class="bottom closed">
+        <div class="bt-tabs">
+          <button class="bt-tab" data-bt="table" data-l="📋 Tabela prawdy|📋 Truth table">📋 Tabela prawdy</button>
+          <button class="bt-tab" data-bt="expr" data-l="🧮 Wyrażenia|🧮 Expressions">🧮 Wyrażenia</button>
+          <button class="bt-tab" data-bt="kmap" data-l="🗺 Mapa Karnaugha|🗺 Karnaugh map">🗺 Mapa Karnaugha</button>
+          <button class="bt-tab" data-bt="timing" data-l="📈 Przebiegi czasowe|📈 Timing diagram">📈 Przebiegi czasowe</button>
+        </div>
+        <div id="bottomBody" class="bt-body"></div>
+      </section>
+    </div>
+    <aside id="side" class="side"><div id="insp" class="insp"></div></aside>
+  </div>
+  <footer class="status"><div id="stLeft" class="st-left"></div><div class="st-right">© 2026 <a href="https://cappysoft.pl" target="_blank" rel="noopener">CappySoft.pl</a></div></footer>
+</div>
+<div id="toasts" class="toasts"></div>
+<script src="js/util.js"></script>
+<script src="js/model.js"></script>
+<script src="js/comps.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/analyze.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/office.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/io.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

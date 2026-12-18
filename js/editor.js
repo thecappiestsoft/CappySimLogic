@@ -137,7 +137,7 @@ function keys(ev) {
   if (k === ' ' && !ev.repeat) { space = true; $('#stage').classList.add('panning'); ev.preventDefault(); return; }
   if (k === 'Delete' || k === 'Backspace') { ev.preventDefault(); ED.del(); }
   else if (K === 'r') ED.rotate(ev.shiftKey ? -1 : 1);
-  else if (k === 'Escape') { ED.select([]); }
+  else if (k === 'Escape') { const idle = !ED.sel.size; ED.select([]); if (idle && document.body.classList.contains('embed') && parent !== window) parent.postMessage({ kapilab: 'close' }, '*'); } // w kursie: Esc bez zaznaczenia zamyka okno laboratorium
   else if (k === 'F1') { ev.preventDefault(); KL.ui.help(); }
   else if (K === 't') KL.sim.tick();
   else if (K === 'p') KL.sim.running ? KL.sim.stop() : KL.sim.start();

@@ -90,7 +90,7 @@ Program jest pomyślany dla uczniów (informatyka, technika, technik informatyk 
 | Ctrl+S / Ctrl+O / Ctrl+E / Ctrl+P | zapisz / otwórz / eksport / druk |
 | F1 | pomoc |
 
-Adres `index.html?template=counter&lang=en` otwiera wybrany przykład i język.
+Adres `index.html?template=counter&lang=en` otwiera wybrany przykład i język. `?expr=Y=A LUB NIE B;Z=A ORAZ B` buduje układ z wyrażeń (`&title=…`, `&note=…` – notatka obok, `&tab=table|expr|kmap|timing` – zakładka na dole). Parametry można też podać po `#`. Z `&embed=1` program działa w trybie osadzonym w kursie KapiPasta – Algorytmy: nie zapisuje projektu ani listy ostatnich, a Esc zamyka okno laboratorium.
 
 ## Budowa
 

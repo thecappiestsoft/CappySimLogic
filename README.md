@@ -1,5 +1,7 @@
 # 🦫 KapiSimLogic
 
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [KapiSimLogic na CappySoft.pl](https://cappysoft.pl/2026/12/18/kapisimlogic/)
+
 **Symulator układów logicznych w przeglądarce.** Przeciągasz na planszę przełączniki, bramki i diody, łączysz je przewodami i od razu widzisz, jak płynie sygnał: zielony przewód to 1, szary to 0. Program sam układa **tabelę prawdy**, wyprowadza **wyrażenie logiczne**, **upraszcza** je i rysuje **mapę Karnaugha**. Działa też w drugą stronę: z wyrażenia albo z tabeli prawdy zbuduje gotowy układ.
 
 Program jest pomyślany dla uczniów (informatyka, technika, technik informatyk i elektronik) i nauczycieli. Działa bez instalacji i bez internetu, a pliki zostają na Twoim komputerze.

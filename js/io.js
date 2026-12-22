@@ -29,7 +29,7 @@ IO.timingSVG = (o = {}) => {
 
 /* ============ CSV, Excel ============ */
 const tableRows = tb => [[...tb.vars.map(v => v.name), ...tb.outs.map(o => o.name)], ...tb.rows.map(r => [...r.bits, ...r.out])];
-IO.toCSV = () => '\ufeff' + tableRows(A().table()).map(r => r.join(';')).join('\r\n') + '\r\n';
+IO.toCSV = () => '\ufeff' + tableRows(A().table()).map(r => r.map(one).join(';')).join('\r\n') + '\r\n';
 IO.toXLSX = () => {
   const tb = A().table(); const rows = tableRows(tb); const nIn = tb.vars.length;
   const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
@@ -44,6 +44,10 @@ IO.toXLSX = () => {
     { name: 'xl/worksheets/sheet1.xml', data: sheet }, { name: 'xl/styles.xml', data: styles }];
   return KL.makeZip(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 };
+
+const one = s => String(s).replace(/[\r\n]+/g, ' '); // tytuł w komentarzu albo nagłówku: zawsze jeden wiersz
+/** tekst w Markdown: bez znaczników HTML i bez rozbijania tabeli */
+const md = s => one(s).replace(/&(?=#|\w)/g, '&amp;').replace(/</g, '&lt;').replace(/\]\(/g, ']\\(').replace(/\|/g, '\\|');
 
 /* ============ wyrażenia dla raportów ============ */
 IO.exprs = (note = 'alg') => {
@@ -89,7 +93,7 @@ const pr = (e, L) => { // wyrażenie w składni Verilog ('v') albo VHDL ('h')
 };
 IO.toVerilog = () => {
   const N = IO.netlist(); const w = p => (p.w > 1 ? `[${p.w - 1}:0] ` : '');
-  let s = `// ${KL.P.title} – KapiSimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
+  let s = `// ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
   const decl = N.eq.map(x => x.n); if (decl.length) s += `  wire ${decl.join(', ')};\n`; N.regs.forEach(r => { s += `  reg ${r.w > 1 ? `[${r.w - 1}:0] ` : ''}${r.q} = 0;\n`; });
   s += '\n' + N.eq.map(x => `  assign ${x.n} = ${pr(x.e, 'v')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'v'); s += '\n';
@@ -104,7 +108,7 @@ IO.toVerilog = () => {
 };
 IO.toVHDL = () => {
   const N = IO.netlist(); const ty = p => (p.w > 1 ? `std_logic_vector(${p.w - 1} downto 0)` : 'std_logic');
-  let s = `-- ${KL.P.title} – KapiSimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
+  let s = `-- ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
   N.eq.forEach(x => { s += `  signal ${x.n} : std_logic;\n`; }); N.regs.forEach(r => { s += `  signal ${r.q} : ${r.w > 1 ? `unsigned(${r.w - 1} downto 0)` : 'std_logic'} := ${r.w > 1 ? '(others => \'0\')' : "'0'"};\n`; });
   s += 'begin\n' + N.eq.map(x => `  ${x.n} <= ${pr(x.e, 'h')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'h'); const clk = c.type === 'cnt4' ? p(I[0]) : p(I[1]);
@@ -118,14 +122,14 @@ IO.toVHDL = () => {
 
 /* ============ raporty ============ */
 IO.toMarkdown = () => {
-  const { tb, list } = IO.exprs(); let s = `# ${KL.P.title}\n\n`;
+  const { tb, list } = IO.exprs(); let s = `# ${md(KL.P.title)}\n\n`;
   s += `${t('Elementy', 'Elements')}: ${KL.P.comps.length}, ${t('bramki', 'gates')}: ${KL.P.comps.filter(c => KL.def(c).cat === 'gate').length}, ${t('przewody', 'wires')}: ${KL.P.wires.length}\n\n`;
-  if (!tb.tooMany && tb.vars.length) { s += `## ${t('Tabela prawdy', 'Truth table')}\n\n| ${[...tb.vars.map(v => v.name), ...tb.outs.map(o => '**' + o.name + '**')].join(' | ')} |\n|${[...tb.vars, ...tb.outs].map(() => ':-:').join('|')}|\n` + tb.rows.map(r => `| ${[...r.bits, ...r.out].join(' | ')} |`).join('\n') + '\n\n'; }
-  if (list.length) { s += `## ${t('Wyrażenia', 'Expressions')}\n\n`; list.forEach(e => { s += `- **${e.name}** = ${e.struct}${e.min && e.min !== e.struct ? `  \n  ${t('po uproszczeniu', 'simplified')}: **${e.name}** = ${e.min}` : ''}\n`; }); }
+  if (!tb.tooMany && tb.vars.length) { s += `## ${t('Tabela prawdy', 'Truth table')}\n\n| ${[...tb.vars.map(v => md(v.name)), ...tb.outs.map(o => '**' + md(o.name) + '**')].join(' | ')} |\n|${[...tb.vars, ...tb.outs].map(() => ':-:').join('|')}|\n` + tb.rows.map(r => `| ${[...r.bits, ...r.out].join(' | ')} |`).join('\n') + '\n\n'; }
+  if (list.length) { s += `## ${t('Wyrażenia', 'Expressions')}\n\n`; list.forEach(e => { s += `- **${md(e.name)}** = ${md(e.struct)}${e.min && e.min !== e.struct ? `  \n  ${t('po uproszczeniu', 'simplified')}: **${md(e.name)}** = ${md(e.min)}` : ''}\n`; }); }
   if (tb.seq) s += `\n> ${t('Układ ma pamięć (przerzutniki lub sprzężenie zwrotne) – tabela pokazuje stan po włączeniu.', 'The circuit has memory (flip-flops or feedback) – the table shows the power-on state.')}\n`;
   return s + `\n---\nKapiSimLogic · © 2026 CappySoft.pl\n`;
 };
-IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${KL.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>KapiSimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
+IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${esc(KL.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>KapiSimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
 const png = async (svg, scale = 2) => { const c = await O().svgToCanvas(svg, scale); return { png: await O().pngBytes(c), w: c.width / scale, h: c.height / scale, c }; };
 IO.toDocx = async (o = {}) => {
   const { tb, list } = IO.exprs(); const B = [{ k: 'h1', text: KL.P.title }, { k: 'p', text: `KapiSimLogic · ${new Date().toLocaleDateString(KL.lang === 'en' ? 'en-GB' : 'pl-PL')}` }, { k: 'h2', text: t('Schemat układu', 'Circuit diagram') }];

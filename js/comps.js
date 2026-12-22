@@ -2,16 +2,16 @@
    Każdy element: cat, name(), size(c), pins(c) (lokalnie, przed obrotem), eval(c, ins, mem) → wyjścia, draw(c, S, V) → SVG. */
 'use strict';
 (function () {
-const { t, esc, F } = KL;
-const C = KL.C = {};
+const { t, esc, F, color } = KL;
+const C = KL.C = Object.create(null); // bez pól wbudowanych: typ „constructor” z pliku nie jest elementem
 const FONT = KL.FONT;
-const txt = (x, y, s, o = {}) => `<text x="${F(x)}" y="${F(y)}" font-size="${o.size || 12}" font-weight="${o.bold ? 700 : 500}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || 'currentColor'}"${o.italic ? ' font-style="italic"' : ''} font-family="${esc(o.mono ? KL.MONO : FONT)}">${esc(s)}</text>`;
+const txt = (x, y, s, o = {}) => `<text x="${F(x)}" y="${F(y)}" font-size="${+o.size || 12}" font-weight="${o.bold ? 700 : 500}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || 'currentColor'}"${o.italic ? ' font-style="italic"' : ''} font-family="${esc(o.mono ? KL.MONO : FONT)}">${esc(s)}</text>`;
 const stub = (x1, y1, x2, y2, S, v) => `<line x1="${F(x1)}" y1="${F(y1)}" x2="${F(x2)}" y2="${F(y2)}" stroke="${S.wire(v)}" stroke-width="${S.mono ? 1.6 : 2.2}" stroke-linecap="round"/>`;
 const bubble = (x, y, S) => `<circle cx="${F(x)}" cy="${F(y)}" r="4" fill="${S.fill}" stroke="${S.ink}" stroke-width="1.8"/>`;
 const B = (v, n = 1) => (v ? 1 : 0);
 
 /* ======================= BRAMKI ======================= */
-const gH = c => Math.max(40, (c.p.n || 2) * 20);
+const gH = c => Math.max(40, (+c.p.n || 2) * 20);
 const gate = (key, nameFn, fn, neg, o = {}) => {
   C[key] = {
     cat: 'gate', name: nameFn, p: { n: o.one ? 1 : 2 }, one: !!o.one, props: o.one ? [] : ['n'],
@@ -74,7 +74,7 @@ C.const = {
   eval: c => [c.p.v ? 1 : 0],
   draw: (c, S) => stub(28, 20, 40, 20, S, c.p.v) + `<rect x="2" y="8" width="26" height="24" rx="4" fill="${S.fill}" stroke="${S.ink}" stroke-width="1.4"/>` + txt(15, 25, c.p.v ? '1' : '0', { size: 14, bold: true, fill: S.mono ? S.ink : c.p.v ? S.on : '#475569', mono: true }),
 };
-const nH = n => Math.max(60, n * 20 + 20);
+const nH = n => Math.max(60, n * 20 + 20) || 60;
 C.numin = {
   cat: 'in', name: () => t('Liczba (wejście)', 'Number input'), p: { bits: 4, val: 0, label: '' }, props: ['label', 'bits'], act: 'number',
   size: c => ({ w: 80, h: nH(c.p.bits) }), pins: c => ({ ins: [], outs: Array.from({ length: c.p.bits }, (_, i) => [80, 20 + i * 20, String(2 ** i)]) }),
@@ -87,7 +87,7 @@ C.led = {
   cat: 'out', name: () => t('Dioda LED', 'LED'), p: { color: '#ef4444', label: '' }, props: ['label', 'color'],
   size: () => ({ w: 50, h: 40 }), pins: () => ({ ins: [[0, 20]], outs: [] }),
   eval: () => [],
-  draw: (c, S, V) => { const on = !!V.ins[0]; const col = c.p.color || '#ef4444'; return stub(0, 20, 16, 20, S, on) + (on && !S.mono ? `<circle cx="32" cy="20" r="17" fill="${col}" opacity="0.25"/>` : '') + `<circle cx="32" cy="20" r="13" fill="${S.mono ? (on ? '#000' : '#fff') : on ? col : KL.mix(col, '#ffffff', 0.75)}" stroke="${S.mono ? S.ink : KL.mix(col, '#000000', 0.35)}" stroke-width="2"/>` + (on && !S.mono ? `<circle cx="27" cy="15" r="3.5" fill="#fff" opacity="0.7"/>` : '') + label(c, S, 32, -2); },
+  draw: (c, S, V) => { const on = !!V.ins[0]; const col = color(c.p.color, '#ef4444'); return stub(0, 20, 16, 20, S, on) + (on && !S.mono ? `<circle cx="32" cy="20" r="17" fill="${col}" opacity="0.25"/>` : '') + `<circle cx="32" cy="20" r="13" fill="${S.mono ? (on ? '#000' : '#fff') : on ? col : KL.mix(col, '#ffffff', 0.75)}" stroke="${S.mono ? S.ink : KL.mix(col, '#000000', 0.35)}" stroke-width="2"/>` + (on && !S.mono ? `<circle cx="27" cy="15" r="3.5" fill="#fff" opacity="0.7"/>` : '') + label(c, S, 32, -2); },
 };
 const SEG = { a: 'M14 6H46', b: 'M48 8V40', c: 'M48 46V78', d: 'M14 80H46', e: 'M12 46V78', f: 'M12 8V40', g: 'M14 43H46' };
 const segDraw = (x, y, on, S, col) => Object.entries(SEG).map(([k, d]) => `<path d="${d}" transform="translate(${x},${y})" stroke="${on[k] ? (S.mono ? '#000' : col) : S.mono ? '#e5e7eb' : '#3f1d1d'}" stroke-width="7" stroke-linecap="round"/>`).join('');
@@ -96,7 +96,7 @@ C.seg7 = {
   size: () => ({ w: 110, h: 180 }), pins: () => ({ ins: 'abcdefg'.split('').map((k, i) => [0, 20 + i * 20, k]).concat([[0, 160, 'dp']]), outs: [] }),
   eval: () => [],
   draw: (c, S, V) => { let s = ''; const on = {}; 'abcdefg'.split('').forEach((k, i) => { on[k] = !!V.ins[i]; s += stub(0, 20 + i * 20, 20, 20 + i * 20, S, V.ins[i]) + txt(26, 24 + i * 20, k, { size: 10, fill: S.mono ? '#000' : '#64748b', anchor: 'start' }); }); s += stub(0, 160, 20, 160, S, V.ins[7]) + txt(26, 164, 'dp', { size: 9, fill: S.mono ? '#000' : '#64748b', anchor: 'start' });
-    return s + `<rect x="38" y="12" width="68" height="156" rx="8" fill="${S.mono ? '#fff' : '#1c1917'}" stroke="${S.ink}" stroke-width="1.6"/>` + segDraw(42, 40, on, S, c.p.color || '#ef4444') + `<circle cx="98" cy="123" r="4" fill="${V.ins[7] ? (S.mono ? '#000' : c.p.color) : S.mono ? '#e5e7eb' : '#3f1d1d'}"/>` + label(c, S, 72, -4); },
+    return s + `<rect x="38" y="12" width="68" height="156" rx="8" fill="${S.mono ? '#fff' : '#1c1917'}" stroke="${S.ink}" stroke-width="1.6"/>` + segDraw(42, 40, on, S, color(c.p.color, '#ef4444')) + `<circle cx="98" cy="123" r="4" fill="${V.ins[7] ? (S.mono ? '#000' : color(c.p.color, '#ef4444')) : S.mono ? '#e5e7eb' : '#3f1d1d'}"/>` + label(c, S, 72, -4); },
 };
 const HEXSEG = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg', 'abcefg', 'cdefg', 'adef', 'bcdeg', 'adefg', 'aefg'];
 KL.HEXSEG = HEXSEG;
@@ -105,7 +105,7 @@ C.hexdisp = {
   size: () => ({ w: 100, h: 110 }), pins: () => ({ ins: [0, 1, 2, 3].map(i => [0, 20 + i * 20, String(2 ** i)]), outs: [] }),
   eval: () => [],
   draw: (c, S, V) => { let s = ''; let v = 0; V.ins.forEach((x, i) => { if (x) v |= 1 << i; s += stub(0, 20 + i * 20, 16, 20 + i * 20, S, x) + txt(20, 24 + i * 20, String(2 ** i), { size: 9, fill: S.mono ? '#000' : '#64748b', anchor: 'start' }); });
-    const on = {}; for (const k of HEXSEG[v]) on[k] = true; return s + `<rect x="34" y="6" width="62" height="98" rx="8" fill="${S.mono ? '#fff' : '#052e16'}" stroke="${S.ink}" stroke-width="1.6"/>` + `<g transform="translate(36 10) scale(0.95)">${segDraw(0, 0, on, S, c.p.color || '#22c55e')}</g>` + label(c, S, 65, -4); },
+    const on = {}; for (const k of HEXSEG[v]) on[k] = true; return s + `<rect x="34" y="6" width="62" height="98" rx="8" fill="${S.mono ? '#fff' : '#052e16'}" stroke="${S.ink}" stroke-width="1.6"/>` + `<g transform="translate(36 10) scale(0.95)">${segDraw(0, 0, on, S, color(c.p.color, '#22c55e'))}</g>` + label(c, S, 65, -4); },
 };
 C.numout = {
   cat: 'out', name: () => t('Liczba (wyjście)', 'Number display'), p: { bits: 4, label: '' }, props: ['label', 'bits'],

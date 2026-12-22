@@ -116,6 +116,7 @@ Czysty JavaScript bez bibliotek i bez kroku budowania.
   - parser, minimalizacja, NAND / NOR, budowa z wyrażenia i tabeli,
   - mysz (paleta, przewody, przełączniki, przesuwanie, ramka), panel analizy,
   - druk czarno-biały, wszystkie eksporty i importy, LibreOffice
+- `tools/safe-test.js`: spreparowany plik, tabela CSV, autozapis, schowek, ustawienia i adres niczego nie uruchamiają w aplikacji ani w eksportach, a zwykłe pliki otwierają się bez zmian (`node tools/safe-test.js`, bez bibliotek, potrzebny Chrome lub Edge)
 - `tools/bundle.js`: wersja w jednym pliku `dist/KapiSimLogic.html`
 
 ```

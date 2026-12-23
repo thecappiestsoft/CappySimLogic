@@ -1,7 +1,7 @@
 /* KapiSimLogic · model: projekt, elementy, przewody, geometria pinów, trasy przewodów, historia zmian */
 'use strict';
 (function () {
-const { t, uid, deep } = KL;
+const { t, uid, deep, plain, isObj, text, oneOf, safeId, uniqueIds, num, color } = KL;
 KL.FORMAT = 'KapiSimLogic'; KL.VERSION = 1; KL.EXT = '.KapiSimLogic'; KL.GRID = 10;
 KL.newProject = () => ({ format: KL.FORMAT, version: KL.VERSION, title: t('Nowy układ', 'New circuit'), style: 'ansi', comps: [], wires: [], speed: 2, view: null });
 KL.comp = id => KL.P.comps.find(c => c.id === id) || null;
@@ -11,9 +11,9 @@ KL.def = c => KL.C[c.type] || KL.C.label;
 
 /* ---------- geometria: rozmiar, obrót, piny ---------- */
 KL.size = c => { const s = KL.def(c).size(c); return c.rot % 2 ? { w: s.h, h: s.w } : s; };
-KL.box = c => { const s = KL.size(c); return { x: c.x, y: c.y, w: s.w, h: s.h }; };
+KL.box = c => { const s = KL.size(c); return { x: +c.x || 0, y: +c.y || 0, w: s.w, h: s.h }; };
 /** punkt lokalny (przed obrotem) → współrzędne na płótnie */
-KL.toWorld = (c, x, y) => { const s = KL.def(c).size(c); const r = c.rot || 0; const [X, Y] = r === 1 ? [s.h - y, x] : r === 2 ? [s.w - x, s.h - y] : r === 3 ? [y, s.w - x] : [x, y]; return [c.x + X, c.y + Y]; };
+KL.toWorld = (c, x, y) => { const s = KL.def(c).size(c); const r = c.rot || 0; const [X, Y] = r === 1 ? [s.h - y, x] : r === 2 ? [s.w - x, s.h - y] : r === 3 ? [y, s.w - x] : [x, y]; return [(+c.x || 0) + X, (+c.y || 0) + Y]; };
 const ROTD = (dx, dy, r) => (r === 1 ? [-dy, dx] : r === 2 ? [-dx, -dy] : r === 3 ? [dy, -dx] : [dx, dy]);
 /** piny elementu na płótnie: { ins: [{x, y, dx, dy, name, clk}], outs: [...] } */
 KL.pins = c => {
@@ -52,12 +52,24 @@ KL.isInput = c => ['switch', 'button', 'clock', 'numin'].includes(c.type);
 KL.isOutput = c => ['led', 'seg7', 'hexdisp', 'numout'].includes(c.type);
 
 /* ---------- poprawność pliku ---------- */
+const int = (v, def, a, b) => Math.round(num(v, def, a, b)), bit = v => (typeof v === 'boolean' || typeof v === 'number' ? v : v ? 1 : 0);
+/** pola elementów (p): co wolno w nich zapisać; inne pola zostają, ale niczego nie rysują */
+const PROPS = { n: v => int(v, 2, 1, 64), bits: v => int(v, 4, 1, 30), val: v => int(v, 0, 0, 2 ** 30), div: v => num(v, 1, 1, 1000), size: v => num(v, 14, 4, 200), on: bit, v: bit, color: (v, d) => color(v, d), label: v => text(v).replace(/[\r\n]+/g, ' '), text: v => text(v) };
+const cleanP = (type, p) => { const D = KL.C[type].p || {}; p = Object.assign({}, deep(D), isObj(p) ? p : {}); for (const k of Object.keys(PROPS)) if (k in p) p[k] = PROPS[k](p[k], D[k]); return p; };
+/** projekt z pliku albo pamięci przeglądarki: sprawdzona kopia (typy, wartości z listy, identyfikatory razem z przewodami) */
 KL.normalize = P => {
   if (!P || P.format !== KL.FORMAT || !Array.isArray(P.comps)) throw new Error(t('To nie jest plik KapiSimLogic.', 'This is not a KapiSimLogic file.'));
-  P = Object.assign(KL.newProject(), P); P.comps = P.comps.filter(c => c && c.id && KL.C[c.type]).map(c => Object.assign({ rot: 0 }, c, { p: Object.assign({}, deep(KL.C[c.type].p || {}), c.p || {}) }));
+  P = Object.assign(KL.newProject(), plain(P)); P.title = text(P.title); P.version = num(P.version, KL.VERSION); P.style = oneOf(P.style, ['ansi', 'iec'], 'ansi'); P.speed = num(P.speed, 2, 0.1, 60);
+  P.view = isObj(P.view) ? { x: num(P.view.x, 60), y: num(P.view.y, 40), z: num(P.view.z, 1, 0.05, 20) } : null;
+  P.comps = uniqueIds(P.comps.filter(c => isObj(c) && typeof c.type === 'string' && KL.C[c.type] && (c.id = safeId(c.id))).map(c => Object.assign({}, c, { x: num(c.x), y: num(c.y), rot: ((int(c.rot, 0) % 4) + 4) % 4, p: cleanP(c.type, c.p) })));
   const ids = new Set(P.comps.map(c => c.id)); const keep = KL.P; KL.P = P; const used = new Set();
-  P.wires = (P.wires || []).filter(w => { if (!w || !w.from || !w.to || !ids.has(w.from.c) || !ids.has(w.to.c)) return false; const a = KL.comp(w.from.c), b = KL.comp(w.to.c); const k = w.to.c + ':' + w.to.i; if (used.has(k) || !KL.pins(a).outs[w.from.o] || !KL.pins(b).ins[w.to.i]) return false; used.add(k); if (!w.id) w.id = uid('w'); return true; });
-  KL.P = keep; return P;
+  try {
+    P.wires = uniqueIds((Array.isArray(P.wires) ? P.wires : []).filter(w => {
+      if (!isObj(w) || !isObj(w.from) || !isObj(w.to) || !ids.has(w.from.c = safeId(w.from.c)) || !ids.has(w.to.c = safeId(w.to.c))) return false; w.from.o = int(w.from.o, -1); w.to.i = int(w.to.i, -1);
+      const a = KL.comp(w.from.c), b = KL.comp(w.to.c); const k = w.to.c + ':' + w.to.i; if (used.has(k) || !KL.pins(a).outs[w.from.o] || !KL.pins(b).ins[w.to.i]) return false; used.add(k);
+      w.id = safeId(w.id) || uid('w'); for (const m of ['mx', 'my']) if (w[m] != null && (w[m] = num(w[m], null)) === null) delete w[m]; return true; }));
+  } finally { KL.P = keep; }
+  return P;
 };
 
 /* ---------- historia ---------- */
@@ -65,7 +77,7 @@ KL.hist = { undo: [], redo: [] };
 const snap = () => JSON.stringify(Object.assign({}, KL.P, { view: null }));
 KL.pushHist = () => { KL.hist.undo.push(snap()); if (KL.hist.undo.length > 150) KL.hist.undo.shift(); KL.hist.redo = []; };
 KL.clearHist = () => { KL.hist.undo = []; KL.hist.redo = []; };
-const restore = s => { const v = KL.P.view; KL.P = JSON.parse(s); KL.P.view = v; };
+const restore = s => { const v = KL.P.view; KL.P = KL.normalize(JSON.parse(s)); KL.P.view = v; };
 KL.undo = () => { if (!KL.hist.undo.length) return false; KL.hist.redo.push(snap()); restore(KL.hist.undo.pop()); return true; };
 KL.redo = () => { if (!KL.hist.redo.length) return false; KL.hist.undo.push(snap()); restore(KL.hist.redo.pop()); return true; };
 let lastKey = '', lastAt = 0;

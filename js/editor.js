@@ -20,7 +20,7 @@ KL.render = () => {
   // piny: wolne wejścia (puste kółko), wyjścia (kropka) i większe pola do łapania
   const connected = new Set(KL.P.wires.map(w => w.to.c + ':' + w.to.i));
   let pins = '';
-  for (const c of KL.P.comps) { const P = KL.pins(c); P.ins.forEach((p, i) => { const free = !connected.has(c.id + ':' + i); pins += `<g class="pin in${free ? ' free' : ''}" data-pin="${c.id}:i:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/>${free ? `<circle class="pd" cx="${p.x}" cy="${p.y}" r="3.2"/>` : ''}<title>${KL.esc(p.name || t('wejście', 'input'))}</title></g>`; }); P.outs.forEach((p, i) => { pins += `<g class="pin out" data-pin="${c.id}:o:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/><circle class="pd" cx="${p.x}" cy="${p.y}" r="3"/><title>${KL.esc(p.name || t('wyjście', 'output'))}</title></g>`; }); }
+  for (const c of KL.P.comps) { const P = KL.pins(c); P.ins.forEach((p, i) => { const free = !connected.has(c.id + ':' + i); pins += `<g class="pin in${free ? ' free' : ''}" data-pin="${KL.esc(c.id)}:i:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/>${free ? `<circle class="pd" cx="${p.x}" cy="${p.y}" r="3.2"/>` : ''}<title>${KL.esc(p.name || t('wejście', 'input'))}</title></g>`; }); P.outs.forEach((p, i) => { pins += `<g class="pin out" data-pin="${KL.esc(c.id)}:o:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/><circle class="pd" cx="${p.x}" cy="${p.y}" r="3"/><title>${KL.esc(p.name || t('wyjście', 'output'))}</title></g>`; }); }
   // ramka zaznaczenia
   let sel = ''; for (const id of ED.sel) { const c = KL.comp(id); if (!c) continue; const b = KL.box(c); sel += `<rect class="selbox" x="${b.x - 5}" y="${b.y - 5}" width="${b.w + 10}" height="${b.h + 10}" rx="6"/>`; }
   $('#world').innerHTML = sel + s + `<g class="pins">${pins}</g>`; applyView(); KL.ui && KL.ui.afterRender();
@@ -42,7 +42,7 @@ ED.del = () => { if (!ED.sel.size && !ED.selW.size) return; const ids = new Set(
 ED.rotate = (dir = 1) => { const L = ED.selComps(); if (!L.length) return; KL.change(() => L.forEach(c => { const b = KL.box(c); const cx = b.x + b.w / 2, cy = b.y + b.h / 2; c.rot = ((c.rot || 0) + dir + 4) % 4; const n = KL.size(c); c.x = Math.round((cx - n.w / 2) / 10) * 10; c.y = Math.round((cy - n.h / 2) / 10) * 10; KL.P.wires.forEach(w => { if (w.from.c === c.id || w.to.c === c.id) { delete w.mx; delete w.my; } }); })); };
 ED.copy = (cut) => { const L = ED.selComps(); if (!L.length) return; const ids = new Set(L.map(c => c.id)); ED.clip = { comps: deep(L), wires: deep(KL.P.wires.filter(w => ids.has(w.from.c) && ids.has(w.to.c))) }; try { localStorage.setItem('kapisimlogic.clip', JSON.stringify(ED.clip)); } catch (e) { } if (cut) ED.del(); else KL.ui.toast('📋 ' + t('Skopiowano', 'Copied') + ': ' + L.length); };
 ED.paste = (dx = 40) => {
-  let clip = ED.clip; try { clip = clip || JSON.parse(localStorage.getItem('kapisimlogic.clip')); } catch (e) { } if (!clip || !clip.comps.length) return;
+  let clip = ED.clip; try { clip = clip || KL.normalize(Object.assign({}, JSON.parse(localStorage.getItem('kapisimlogic.clip')), { format: KL.FORMAT })); } catch (e) { } if (!clip || !clip.comps.length) return;
   const map = new Map(); const comps = clip.comps.map(c => { const n = deep(c); n.id = uid('c'); n.x += dx; n.y += dx; map.set(c.id, n.id); if (KL.isInput(n) || KL.isOutput(n)) { if (KL.P.comps.some(o => o.p.label === n.p.label)) n.p.label = KL.nextLabel(KL.isInput(n) ? 'in' : 'out'); } return n; });
   const wires = clip.wires.map(w => Object.assign(deep(w), { id: uid('w'), from: { c: map.get(w.from.c), o: w.from.o }, to: { c: map.get(w.to.c), i: w.to.i } }, w.mx != null ? { mx: w.mx + dx } : {}, w.my != null ? { my: w.my + dx } : {}));
   KL.change(() => { KL.P.comps.push(...comps); KL.P.wires.push(...wires); }); ED.clip = { comps: comps.map(deep), wires: wires.map(deep) }; ED.select(comps.map(c => c.id));
@@ -62,7 +62,7 @@ function down(ev) {
   if (ev.button === 1 || space) { D = { k: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view().x, vy: view().y }; ev.preventDefault(); st.setPointerCapture(ev.pointerId); return; }
   if (ev.button !== 0) return;
   const pinEl = ev.target.closest('.pin');
-  if (pinEl) { const [cid, k, n] = pinEl.dataset.pin.split(':'); const c = KL.comp(cid); const P = KL.pins(c); let from;
+  if (pinEl) { const [, cid, k, n] = /^([^]*):([io]):(\d+)$/.exec(pinEl.dataset.pin); const c = KL.comp(cid); const P = KL.pins(c); let from;
     if (k === 'o') from = { c: cid, o: +n, p: P.outs[+n] };
     else { const ex = KL.wireInto(cid, +n); if (ex) { from = { c: ex.from.c, o: ex.from.o, p: KL.pins(KL.comp(ex.from.c)).outs[ex.from.o], detach: ex.id }; } else from = { c: cid, i: +n, p: P.ins[+n], rev: true }; }
     D = { k: 'wire', from, x: w.x, y: w.y, moved: false }; st.setPointerCapture(ev.pointerId); return; }

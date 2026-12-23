@@ -308,7 +308,7 @@ textarea.mono { font-family: var(--mono); }
 </div>
 <div id="toasts" class="toasts"></div>
 <script>
-/* KapiOffice 1.0.0 · wspólny eksport aplikacji Kapi: DOCX, PDF, PPTX, XLSX, ZIP, BMP i druk. Bez zależności, działa offline i z file://.
+/* KapiOffice 1.0.1 · wspólny eksport aplikacji Kapi: DOCX, PDF, PPTX, XLSX, ZIP, BMP i druk. Bez zależności, działa offline i z file://.
    https://github.com/thecappiestsoft/KapiOffice · licencja MIT · © 2026 CappySoft.pl
    Ten plik jest kopią modułu. Nie zmieniaj go w aplikacji: popraw KapiOffice i podmień kopię przez tools/podmien.js.
 
@@ -316,9 +316,9 @@ textarea.mono { font-family: var(--mono); }
    const { makeZip, readZip } = KapiOffice.zip; */
 'use strict';
 (function (root) {
-const VERSION = '1.0.0';
-const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const xesc = s => esc(s).replace(/'/g, '&apos;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const VERSION = '1.0.1';
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const xesc = s => esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
 /* ============ CRC32, ZIP i kompresja ============ */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -468,7 +468,7 @@ O.docx = (title, blocks) => {
 /** slides: [{ title, color, image: {png, w, h}, bullets: [{ text, lvl }] }] */
 O.pptx = (title, slides) => {
   const SW = 12192000, SH = 6858000; const files = []; const lang = getLang() === 'en' ? 'en-US' : 'pl-PL';
-  const hexc = c => String(c || '#312e81').replace('#', '').toUpperCase();
+  const hexc = v => { const c = String(v); return (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? c.replace(/[0-9a-f]/gi, '$&$&') : '#312e81').slice(1).toUpperCase(); }; // tylko pełny kolor, niczego innego nie wpuszczamy do XML
   slides.forEach((s, i) => {
     const n = i + 1; let tree = GRP;
     tree += `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="260000"/><a:ext cx="${SW - 914400}" cy="760000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/><a:p><a:r><a:rPr lang="${lang}" sz="3200" b="1"><a:solidFill><a:srgbClr val="${hexc(s.color)}"/></a:solidFill></a:rPr><a:t>${xesc(s.title)}</a:t></a:r></a:p></p:txBody></p:sp>`;
@@ -552,8 +552,8 @@ const KL = window.KL = window.KL || {};
 KL.lang = 'pl';
 /** tekst w bieżącym języku */
 const t = (pl, en) => (KL.lang === 'en' && en !== undefined ? en : pl);
-const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const xesc = s => esc(s).replace(/'/g, '&apos;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const xesc = s => esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -562,6 +562,38 @@ let _uid = Date.now() % 100000;
 const uid = (p = 'n') => p + (++_uid).toString(36) + Math.random().toString(36).slice(2, 5);
 const deep = o => JSON.parse(JSON.stringify(o));
 const fmtN = v => String(Math.round(v * 100) / 100);
+
+/* ---------- dane z zewnątrz (plik, import, pamięć przeglądarki, link) ----------
+   Dwa poziomy: na wejściu sprawdzamy typy, identyfikatory i kolory, a przy wstawianiu do HTML i SVG i tak zabezpieczamy każdy tekst (esc). */
+const BADKEY = /^(?:__proto__|prototype|constructor)$/;
+/** kopia zwykłych danych: bez kluczy zmieniających obiekt i bez zbyt głębokich zagnieżdżeń */
+const plain = (v, d = 0) => {
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v; if (typeof v === 'number') return isFinite(v) ? v : null; if (typeof v !== 'object' || d > 40) return undefined;
+  if (Array.isArray(v)) return v.map(x => { const y = plain(x, d + 1); return y === undefined ? null : y; });
+  const o = {}; for (const k of Object.keys(v)) if (!BADKEY.test(k)) { const y = plain(v[k], d + 1); if (y !== undefined) o[k] = y; } return o;
+};
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const text = (v, def = '') => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : def);
+const oneOf = (v, list, def) => (list.includes(v) ? v : def);
+/** bezpieczny identyfikator: poprawny zostaje, z każdego innego powstaje zawsze ten sam skrót */
+const safeId = v => {
+  const s = text(v); if (!s) return ''; if (/^\w[\w.:-]{0,79}$/.test(s) && !BADKEY.test(s) && !(s in Object.prototype)) return s;
+  const h = seed => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  return 'x' + h(0) + h(7);
+};
+/** kolor, który można wstawić do stylu lub SVG; inaczej wartość domyślna */
+const color = (v, def = '') => (typeof v === 'string' && /^(?:#[0-9a-f]{3,8}|[a-z]{3,30}|(?:rgb|hsl)a?\([\d\s.,%/-]{1,60}\))$/i.test(v) ? v : def);
+/** powtórzony identyfikator dostaje dopisek, żeby nic nie zginęło */
+const uniqueIds = L => { const used = new Set(); for (const x of L) { let id = x.id, k = 2; while (used.has(id)) id = safeId(x.id.slice(0, 70) + '-' + k++); x.id = id; used.add(id); } return L; };
+/** liczba (także zapisana jako tekst); inaczej wartość domyślna */
+const num = (v, def = 0, a = -1e7, b = 1e7) => { if (typeof v === 'string' && v.trim()) v = +v; return typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : def; };
+/** ustawienia z pamięci przeglądarki: zostają tylko dozwolone wartości; R: lista, funkcja albo zagnieżdżony opis; nieopisane pola mogą być tylko tak/nie */
+const cleanPrefs = (p, R) => {
+  const go = (o, d) => { for (const k of Object.keys(o)) { const r = own(d, k) ? d[k] : v => typeof v === 'boolean'; if (Array.isArray(r) ? !r.includes(o[k]) : isObj(r) ? !isObj(o[k]) : !r(o[k])) delete o[k]; else if (isObj(r)) go(o[k], r); } return o; };
+  p = plain(p); return isObj(p) ? go(p, Object.assign({ lang: ['pl', 'en'] }, R)) : {};
+};
+const OUT_OPTS = { what: ['cur', 'all', 'canvas'], scale: [1, 2, 3, 4], quality: v => typeof v === 'number' && v >= 0.1 && v <= 1, paper: ['a4', 'a3', 'letter', 'fit'], orient: ['auto', 'portrait', 'landscape'] };
 
 /* ---------- pomiar i łamanie tekstu ---------- */
 const F = n => String(Math.round(n * 10) / 10);
@@ -641,14 +673,14 @@ function readFileAs(file, how = 'text') {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; if (how === 'text') r.readAsText(file); else if (how === 'url') r.readAsDataURL(file); else r.readAsArrayBuffer(file); });
 }
 
-Object.assign(KL, { F, t, esc, xesc, $, $$, clamp, round, uid, deep, fmtN, measure, wrap, FONT, MONO, dist, center, rectHit, rectsOverlap, bboxOf, polyLen, polyAt, segDist, crc32, makeZip, readZip, inflateRaw, deflateRaw, zlibDeflate, b64, unb64, u8, download, safeName, readFileAs });
+Object.assign(KL, { F, t, esc, xesc, plain, own, isObj, text, oneOf, safeId, color, uniqueIds, num, cleanPrefs, OUT_OPTS, $, $$, clamp, round, uid, deep, fmtN, measure, wrap, FONT, MONO, dist, center, rectHit, rectsOverlap, bboxOf, polyLen, polyAt, segDist, crc32, makeZip, readZip, inflateRaw, deflateRaw, zlibDeflate, b64, unb64, u8, download, safeName, readFileAs });
 
 </script>
 <script>
 /* KapiSimLogic · model: projekt, elementy, przewody, geometria pinów, trasy przewodów, historia zmian */
 'use strict';
 (function () {
-const { t, uid, deep } = KL;
+const { t, uid, deep, plain, isObj, text, oneOf, safeId, uniqueIds, num, color } = KL;
 KL.FORMAT = 'KapiSimLogic'; KL.VERSION = 1; KL.EXT = '.KapiSimLogic'; KL.GRID = 10;
 KL.newProject = () => ({ format: KL.FORMAT, version: KL.VERSION, title: t('Nowy układ', 'New circuit'), style: 'ansi', comps: [], wires: [], speed: 2, view: null });
 KL.comp = id => KL.P.comps.find(c => c.id === id) || null;
@@ -658,9 +690,9 @@ KL.def = c => KL.C[c.type] || KL.C.label;
 
 /* ---------- geometria: rozmiar, obrót, piny ---------- */
 KL.size = c => { const s = KL.def(c).size(c); return c.rot % 2 ? { w: s.h, h: s.w } : s; };
-KL.box = c => { const s = KL.size(c); return { x: c.x, y: c.y, w: s.w, h: s.h }; };
+KL.box = c => { const s = KL.size(c); return { x: +c.x || 0, y: +c.y || 0, w: s.w, h: s.h }; };
 /** punkt lokalny (przed obrotem) → współrzędne na płótnie */
-KL.toWorld = (c, x, y) => { const s = KL.def(c).size(c); const r = c.rot || 0; const [X, Y] = r === 1 ? [s.h - y, x] : r === 2 ? [s.w - x, s.h - y] : r === 3 ? [y, s.w - x] : [x, y]; return [c.x + X, c.y + Y]; };
+KL.toWorld = (c, x, y) => { const s = KL.def(c).size(c); const r = c.rot || 0; const [X, Y] = r === 1 ? [s.h - y, x] : r === 2 ? [s.w - x, s.h - y] : r === 3 ? [y, s.w - x] : [x, y]; return [(+c.x || 0) + X, (+c.y || 0) + Y]; };
 const ROTD = (dx, dy, r) => (r === 1 ? [-dy, dx] : r === 2 ? [-dx, -dy] : r === 3 ? [dy, -dx] : [dx, dy]);
 /** piny elementu na płótnie: { ins: [{x, y, dx, dy, name, clk}], outs: [...] } */
 KL.pins = c => {
@@ -699,12 +731,24 @@ KL.isInput = c => ['switch', 'button', 'clock', 'numin'].includes(c.type);
 KL.isOutput = c => ['led', 'seg7', 'hexdisp', 'numout'].includes(c.type);
 
 /* ---------- poprawność pliku ---------- */
+const int = (v, def, a, b) => Math.round(num(v, def, a, b)), bit = v => (typeof v === 'boolean' || typeof v === 'number' ? v : v ? 1 : 0);
+/** pola elementów (p): co wolno w nich zapisać; inne pola zostają, ale niczego nie rysują */
+const PROPS = { n: v => int(v, 2, 1, 64), bits: v => int(v, 4, 1, 30), val: v => int(v, 0, 0, 2 ** 30), div: v => num(v, 1, 1, 1000), size: v => num(v, 14, 4, 200), on: bit, v: bit, color: (v, d) => color(v, d), label: v => text(v).replace(/[\r\n]+/g, ' '), text: v => text(v) };
+const cleanP = (type, p) => { const D = KL.C[type].p || {}; p = Object.assign({}, deep(D), isObj(p) ? p : {}); for (const k of Object.keys(PROPS)) if (k in p) p[k] = PROPS[k](p[k], D[k]); return p; };
+/** projekt z pliku albo pamięci przeglądarki: sprawdzona kopia (typy, wartości z listy, identyfikatory razem z przewodami) */
 KL.normalize = P => {
   if (!P || P.format !== KL.FORMAT || !Array.isArray(P.comps)) throw new Error(t('To nie jest plik KapiSimLogic.', 'This is not a KapiSimLogic file.'));
-  P = Object.assign(KL.newProject(), P); P.comps = P.comps.filter(c => c && c.id && KL.C[c.type]).map(c => Object.assign({ rot: 0 }, c, { p: Object.assign({}, deep(KL.C[c.type].p || {}), c.p || {}) }));
+  P = Object.assign(KL.newProject(), plain(P)); P.title = text(P.title); P.version = num(P.version, KL.VERSION); P.style = oneOf(P.style, ['ansi', 'iec'], 'ansi'); P.speed = num(P.speed, 2, 0.1, 60);
+  P.view = isObj(P.view) ? { x: num(P.view.x, 60), y: num(P.view.y, 40), z: num(P.view.z, 1, 0.05, 20) } : null;
+  P.comps = uniqueIds(P.comps.filter(c => isObj(c) && typeof c.type === 'string' && KL.C[c.type] && (c.id = safeId(c.id))).map(c => Object.assign({}, c, { x: num(c.x), y: num(c.y), rot: ((int(c.rot, 0) % 4) + 4) % 4, p: cleanP(c.type, c.p) })));
   const ids = new Set(P.comps.map(c => c.id)); const keep = KL.P; KL.P = P; const used = new Set();
-  P.wires = (P.wires || []).filter(w => { if (!w || !w.from || !w.to || !ids.has(w.from.c) || !ids.has(w.to.c)) return false; const a = KL.comp(w.from.c), b = KL.comp(w.to.c); const k = w.to.c + ':' + w.to.i; if (used.has(k) || !KL.pins(a).outs[w.from.o] || !KL.pins(b).ins[w.to.i]) return false; used.add(k); if (!w.id) w.id = uid('w'); return true; });
-  KL.P = keep; return P;
+  try {
+    P.wires = uniqueIds((Array.isArray(P.wires) ? P.wires : []).filter(w => {
+      if (!isObj(w) || !isObj(w.from) || !isObj(w.to) || !ids.has(w.from.c = safeId(w.from.c)) || !ids.has(w.to.c = safeId(w.to.c))) return false; w.from.o = int(w.from.o, -1); w.to.i = int(w.to.i, -1);
+      const a = KL.comp(w.from.c), b = KL.comp(w.to.c); const k = w.to.c + ':' + w.to.i; if (used.has(k) || !KL.pins(a).outs[w.from.o] || !KL.pins(b).ins[w.to.i]) return false; used.add(k);
+      w.id = safeId(w.id) || uid('w'); for (const m of ['mx', 'my']) if (w[m] != null && (w[m] = num(w[m], null)) === null) delete w[m]; return true; }));
+  } finally { KL.P = keep; }
+  return P;
 };
 
 /* ---------- historia ---------- */
@@ -712,7 +756,7 @@ KL.hist = { undo: [], redo: [] };
 const snap = () => JSON.stringify(Object.assign({}, KL.P, { view: null }));
 KL.pushHist = () => { KL.hist.undo.push(snap()); if (KL.hist.undo.length > 150) KL.hist.undo.shift(); KL.hist.redo = []; };
 KL.clearHist = () => { KL.hist.undo = []; KL.hist.redo = []; };
-const restore = s => { const v = KL.P.view; KL.P = JSON.parse(s); KL.P.view = v; };
+const restore = s => { const v = KL.P.view; KL.P = KL.normalize(JSON.parse(s)); KL.P.view = v; };
 KL.undo = () => { if (!KL.hist.undo.length) return false; KL.hist.redo.push(snap()); restore(KL.hist.undo.pop()); return true; };
 KL.redo = () => { if (!KL.hist.redo.length) return false; KL.hist.undo.push(snap()); restore(KL.hist.redo.pop()); return true; };
 let lastKey = '', lastAt = 0;
@@ -727,16 +771,16 @@ KL.dirty = () => { KL.app && KL.app.autosave(); };
    Każdy element: cat, name(), size(c), pins(c) (lokalnie, przed obrotem), eval(c, ins, mem) → wyjścia, draw(c, S, V) → SVG. */
 'use strict';
 (function () {
-const { t, esc, F } = KL;
-const C = KL.C = {};
+const { t, esc, F, color } = KL;
+const C = KL.C = Object.create(null); // bez pól wbudowanych: typ „constructor” z pliku nie jest elementem
 const FONT = KL.FONT;
-const txt = (x, y, s, o = {}) => `<text x="${F(x)}" y="${F(y)}" font-size="${o.size || 12}" font-weight="${o.bold ? 700 : 500}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || 'currentColor'}"${o.italic ? ' font-style="italic"' : ''} font-family="${esc(o.mono ? KL.MONO : FONT)}">${esc(s)}</text>`;
+const txt = (x, y, s, o = {}) => `<text x="${F(x)}" y="${F(y)}" font-size="${+o.size || 12}" font-weight="${o.bold ? 700 : 500}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || 'currentColor'}"${o.italic ? ' font-style="italic"' : ''} font-family="${esc(o.mono ? KL.MONO : FONT)}">${esc(s)}</text>`;
 const stub = (x1, y1, x2, y2, S, v) => `<line x1="${F(x1)}" y1="${F(y1)}" x2="${F(x2)}" y2="${F(y2)}" stroke="${S.wire(v)}" stroke-width="${S.mono ? 1.6 : 2.2}" stroke-linecap="round"/>`;
 const bubble = (x, y, S) => `<circle cx="${F(x)}" cy="${F(y)}" r="4" fill="${S.fill}" stroke="${S.ink}" stroke-width="1.8"/>`;
 const B = (v, n = 1) => (v ? 1 : 0);
 
 /* ======================= BRAMKI ======================= */
-const gH = c => Math.max(40, (c.p.n || 2) * 20);
+const gH = c => Math.max(40, (+c.p.n || 2) * 20);
 const gate = (key, nameFn, fn, neg, o = {}) => {
   C[key] = {
     cat: 'gate', name: nameFn, p: { n: o.one ? 1 : 2 }, one: !!o.one, props: o.one ? [] : ['n'],
@@ -799,7 +843,7 @@ C.const = {
   eval: c => [c.p.v ? 1 : 0],
   draw: (c, S) => stub(28, 20, 40, 20, S, c.p.v) + `<rect x="2" y="8" width="26" height="24" rx="4" fill="${S.fill}" stroke="${S.ink}" stroke-width="1.4"/>` + txt(15, 25, c.p.v ? '1' : '0', { size: 14, bold: true, fill: S.mono ? S.ink : c.p.v ? S.on : '#475569', mono: true }),
 };
-const nH = n => Math.max(60, n * 20 + 20);
+const nH = n => Math.max(60, n * 20 + 20) || 60;
 C.numin = {
   cat: 'in', name: () => t('Liczba (wejście)', 'Number input'), p: { bits: 4, val: 0, label: '' }, props: ['label', 'bits'], act: 'number',
   size: c => ({ w: 80, h: nH(c.p.bits) }), pins: c => ({ ins: [], outs: Array.from({ length: c.p.bits }, (_, i) => [80, 20 + i * 20, String(2 ** i)]) }),
@@ -812,7 +856,7 @@ C.led = {
   cat: 'out', name: () => t('Dioda LED', 'LED'), p: { color: '#ef4444', label: '' }, props: ['label', 'color'],
   size: () => ({ w: 50, h: 40 }), pins: () => ({ ins: [[0, 20]], outs: [] }),
   eval: () => [],
-  draw: (c, S, V) => { const on = !!V.ins[0]; const col = c.p.color || '#ef4444'; return stub(0, 20, 16, 20, S, on) + (on && !S.mono ? `<circle cx="32" cy="20" r="17" fill="${col}" opacity="0.25"/>` : '') + `<circle cx="32" cy="20" r="13" fill="${S.mono ? (on ? '#000' : '#fff') : on ? col : KL.mix(col, '#ffffff', 0.75)}" stroke="${S.mono ? S.ink : KL.mix(col, '#000000', 0.35)}" stroke-width="2"/>` + (on && !S.mono ? `<circle cx="27" cy="15" r="3.5" fill="#fff" opacity="0.7"/>` : '') + label(c, S, 32, -2); },
+  draw: (c, S, V) => { const on = !!V.ins[0]; const col = color(c.p.color, '#ef4444'); return stub(0, 20, 16, 20, S, on) + (on && !S.mono ? `<circle cx="32" cy="20" r="17" fill="${col}" opacity="0.25"/>` : '') + `<circle cx="32" cy="20" r="13" fill="${S.mono ? (on ? '#000' : '#fff') : on ? col : KL.mix(col, '#ffffff', 0.75)}" stroke="${S.mono ? S.ink : KL.mix(col, '#000000', 0.35)}" stroke-width="2"/>` + (on && !S.mono ? `<circle cx="27" cy="15" r="3.5" fill="#fff" opacity="0.7"/>` : '') + label(c, S, 32, -2); },
 };
 const SEG = { a: 'M14 6H46', b: 'M48 8V40', c: 'M48 46V78', d: 'M14 80H46', e: 'M12 46V78', f: 'M12 8V40', g: 'M14 43H46' };
 const segDraw = (x, y, on, S, col) => Object.entries(SEG).map(([k, d]) => `<path d="${d}" transform="translate(${x},${y})" stroke="${on[k] ? (S.mono ? '#000' : col) : S.mono ? '#e5e7eb' : '#3f1d1d'}" stroke-width="7" stroke-linecap="round"/>`).join('');
@@ -821,7 +865,7 @@ C.seg7 = {
   size: () => ({ w: 110, h: 180 }), pins: () => ({ ins: 'abcdefg'.split('').map((k, i) => [0, 20 + i * 20, k]).concat([[0, 160, 'dp']]), outs: [] }),
   eval: () => [],
   draw: (c, S, V) => { let s = ''; const on = {}; 'abcdefg'.split('').forEach((k, i) => { on[k] = !!V.ins[i]; s += stub(0, 20 + i * 20, 20, 20 + i * 20, S, V.ins[i]) + txt(26, 24 + i * 20, k, { size: 10, fill: S.mono ? '#000' : '#64748b', anchor: 'start' }); }); s += stub(0, 160, 20, 160, S, V.ins[7]) + txt(26, 164, 'dp', { size: 9, fill: S.mono ? '#000' : '#64748b', anchor: 'start' });
-    return s + `<rect x="38" y="12" width="68" height="156" rx="8" fill="${S.mono ? '#fff' : '#1c1917'}" stroke="${S.ink}" stroke-width="1.6"/>` + segDraw(42, 40, on, S, c.p.color || '#ef4444') + `<circle cx="98" cy="123" r="4" fill="${V.ins[7] ? (S.mono ? '#000' : c.p.color) : S.mono ? '#e5e7eb' : '#3f1d1d'}"/>` + label(c, S, 72, -4); },
+    return s + `<rect x="38" y="12" width="68" height="156" rx="8" fill="${S.mono ? '#fff' : '#1c1917'}" stroke="${S.ink}" stroke-width="1.6"/>` + segDraw(42, 40, on, S, color(c.p.color, '#ef4444')) + `<circle cx="98" cy="123" r="4" fill="${V.ins[7] ? (S.mono ? '#000' : color(c.p.color, '#ef4444')) : S.mono ? '#e5e7eb' : '#3f1d1d'}"/>` + label(c, S, 72, -4); },
 };
 const HEXSEG = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg', 'abcefg', 'cdefg', 'adef', 'bcdeg', 'adefg', 'aefg'];
 KL.HEXSEG = HEXSEG;
@@ -830,7 +874,7 @@ C.hexdisp = {
   size: () => ({ w: 100, h: 110 }), pins: () => ({ ins: [0, 1, 2, 3].map(i => [0, 20 + i * 20, String(2 ** i)]), outs: [] }),
   eval: () => [],
   draw: (c, S, V) => { let s = ''; let v = 0; V.ins.forEach((x, i) => { if (x) v |= 1 << i; s += stub(0, 20 + i * 20, 16, 20 + i * 20, S, x) + txt(20, 24 + i * 20, String(2 ** i), { size: 9, fill: S.mono ? '#000' : '#64748b', anchor: 'start' }); });
-    const on = {}; for (const k of HEXSEG[v]) on[k] = true; return s + `<rect x="34" y="6" width="62" height="98" rx="8" fill="${S.mono ? '#fff' : '#052e16'}" stroke="${S.ink}" stroke-width="1.6"/>` + `<g transform="translate(36 10) scale(0.95)">${segDraw(0, 0, on, S, c.p.color || '#22c55e')}</g>` + label(c, S, 65, -4); },
+    const on = {}; for (const k of HEXSEG[v]) on[k] = true; return s + `<rect x="34" y="6" width="62" height="98" rx="8" fill="${S.mono ? '#fff' : '#052e16'}" stroke="${S.ink}" stroke-width="1.6"/>` + `<g transform="translate(36 10) scale(0.95)">${segDraw(0, 0, on, S, color(c.p.color, '#22c55e'))}</g>` + label(c, S, 65, -4); },
 };
 C.numout = {
   cat: 'out', name: () => t('Liczba (wyjście)', 'Number display'), p: { bits: 4, label: '' }, props: ['label', 'bits'],
@@ -991,12 +1035,12 @@ KL.drawComp = (c, S, o = {}) => {
   const r = c.rot || 0; const tr = r === 1 ? `translate(${F(c.x + sz.h)},${F(c.y)}) rotate(90)` : r === 2 ? `translate(${F(c.x + sz.w)},${F(c.y + sz.h)}) rotate(180)` : r === 3 ? `translate(${F(c.x)},${F(c.y + sz.w)}) rotate(270)` : `translate(${F(c.x)},${F(c.y)})`;
   let inner = ''; try { inner = d.draw(c, S, V); } catch (e) { console.error(e); }
   const osc = KL.sim.oscComps && KL.sim.oscComps.has(c.id) && !S.mono;
-  return `<g class="kl-c${o.sel && o.sel.has(c.id) ? ' sel' : ''}${osc ? ' osc' : ''}" data-id="${c.id}" color="${S.ink}"><g transform="${tr}">${o.ed ? `<rect class="kl-hit" width="${sz.w}" height="${sz.h}" fill="transparent"/>` : ''}${inner}</g></g>`;
+  return `<g class="kl-c${o.sel && o.sel.has(c.id) ? ' sel' : ''}${osc ? ' osc' : ''}" data-id="${esc(c.id)}" color="${S.ink}"><g transform="${tr}">${o.ed ? `<rect class="kl-hit" width="${F(sz.w)}" height="${F(sz.h)}" fill="transparent"/>` : ''}${inner}</g></g>`;
 };
 KL.drawWire = (w, S, o = {}) => {
   const pts = KL.route(w); if (!pts) return ''; const v = KL.sim.wireVal(w); const d = 'M' + pts.map(p => F(p[0]) + ' ' + F(p[1])).join('L');
   const sel = o.selW && o.selW.has(w.id);
-  return `<g class="kl-w${sel ? ' sel' : ''}" data-w="${w.id}">${o.ed ? `<path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>` : ''}${sel ? `<path d="${d}" stroke="#f59e0b" stroke-width="7" fill="none" stroke-linejoin="round" opacity="0.55"/>` : ''}<path d="${d}" stroke="${S.wire(v)}" stroke-width="${S.mono ? (v ? 2.2 : 1.6) : v ? 2.8 : 2.2}" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+  return `<g class="kl-w${sel ? ' sel' : ''}" data-w="${esc(w.id)}">${o.ed ? `<path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>` : ''}${sel ? `<path d="${d}" stroke="#f59e0b" stroke-width="7" fill="none" stroke-linejoin="round" opacity="0.55"/>` : ''}<path d="${d}" stroke="${S.wire(v)}" stroke-width="${S.mono ? (v ? 2.2 : 1.6) : v ? 2.8 : 2.2}" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
 };
 /** kropki w miejscach rozgałęzień (kilka przewodów z jednego wyjścia) */
 KL.drawDots = (S) => {
@@ -1172,7 +1216,7 @@ A.parse = src => {
 A.varsOf = e => { const S = new Set(); const rec = x => { if (x.op === 'var') S.add(x.n); else if (x.op === 'not') rec(x.a); else if (x.args) x.args.forEach(rec); }; rec(e); return [...S].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true })); };
 A.evalAst = (e, env) => { switch (e.op) { case 'var': return env[e.n] | 0; case 'const': return e.v; case 'not': return 1 - A.evalAst(e.a, env); case 'and': return e.args.every(x => A.evalAst(x, env)) ? 1 : 0; case 'or': return e.args.some(x => A.evalAst(x, env)) ? 1 : 0; case 'xor': return e.args.reduce((s, x) => s ^ A.evalAst(x, env), 0); case 'nand': return e.args.every(x => A.evalAst(x, env)) ? 0 : 1; case 'nor': return e.args.some(x => A.evalAst(x, env)) ? 0 : 1; case 'xnor': return 1 - e.args.reduce((s, x) => s ^ A.evalAst(x, env), 0); } return 0; };
 /** tabela z wyrażeń (do minimalizacji) */
-A.tableOf = (outs) => { const names = [...new Set(outs.flatMap(o => A.varsOf(o.ast)))].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true })); const rows = []; for (let i = 0; i < 1 << names.length; i++) { const env = {}; names.forEach((n, j) => { env[n] = (i >> (names.length - 1 - j)) & 1; }); rows.push({ bits: names.map(n => env[n]), out: outs.map(o => A.evalAst(o.ast, env)) }); } return { vars: names.map(n => ({ name: n })), outs: outs.map(o => ({ name: o.name, type: 'led' })), rows }; };
+A.tableOf = (outs) => { const names = [...new Set(outs.flatMap(o => A.varsOf(o.ast)))].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true })); const rows = []; for (let i = 0; i < 1 << names.length; i++) { const env = Object.create(null); names.forEach((n, j) => { env[n] = (i >> (names.length - 1 - j)) & 1; }); rows.push({ bits: names.map(n => env[n]), out: outs.map(o => A.evalAst(o.ast, env)) }); } return { vars: names.map(n => ({ name: n })), outs: outs.map(o => ({ name: o.name, type: 'led' })), rows }; };
 
 /* ======================= tylko NAND / tylko NOR ======================= */
 A.universal = (e, kind) => {
@@ -1315,7 +1359,7 @@ KL.render = () => {
   // piny: wolne wejścia (puste kółko), wyjścia (kropka) i większe pola do łapania
   const connected = new Set(KL.P.wires.map(w => w.to.c + ':' + w.to.i));
   let pins = '';
-  for (const c of KL.P.comps) { const P = KL.pins(c); P.ins.forEach((p, i) => { const free = !connected.has(c.id + ':' + i); pins += `<g class="pin in${free ? ' free' : ''}" data-pin="${c.id}:i:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/>${free ? `<circle class="pd" cx="${p.x}" cy="${p.y}" r="3.2"/>` : ''}<title>${KL.esc(p.name || t('wejście', 'input'))}</title></g>`; }); P.outs.forEach((p, i) => { pins += `<g class="pin out" data-pin="${c.id}:o:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/><circle class="pd" cx="${p.x}" cy="${p.y}" r="3"/><title>${KL.esc(p.name || t('wyjście', 'output'))}</title></g>`; }); }
+  for (const c of KL.P.comps) { const P = KL.pins(c); P.ins.forEach((p, i) => { const free = !connected.has(c.id + ':' + i); pins += `<g class="pin in${free ? ' free' : ''}" data-pin="${KL.esc(c.id)}:i:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/>${free ? `<circle class="pd" cx="${p.x}" cy="${p.y}" r="3.2"/>` : ''}<title>${KL.esc(p.name || t('wejście', 'input'))}</title></g>`; }); P.outs.forEach((p, i) => { pins += `<g class="pin out" data-pin="${KL.esc(c.id)}:o:${i}"><circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent"/><circle class="pd" cx="${p.x}" cy="${p.y}" r="3"/><title>${KL.esc(p.name || t('wyjście', 'output'))}</title></g>`; }); }
   // ramka zaznaczenia
   let sel = ''; for (const id of ED.sel) { const c = KL.comp(id); if (!c) continue; const b = KL.box(c); sel += `<rect class="selbox" x="${b.x - 5}" y="${b.y - 5}" width="${b.w + 10}" height="${b.h + 10}" rx="6"/>`; }
   $('#world').innerHTML = sel + s + `<g class="pins">${pins}</g>`; applyView(); KL.ui && KL.ui.afterRender();
@@ -1337,7 +1381,7 @@ ED.del = () => { if (!ED.sel.size && !ED.selW.size) return; const ids = new Set(
 ED.rotate = (dir = 1) => { const L = ED.selComps(); if (!L.length) return; KL.change(() => L.forEach(c => { const b = KL.box(c); const cx = b.x + b.w / 2, cy = b.y + b.h / 2; c.rot = ((c.rot || 0) + dir + 4) % 4; const n = KL.size(c); c.x = Math.round((cx - n.w / 2) / 10) * 10; c.y = Math.round((cy - n.h / 2) / 10) * 10; KL.P.wires.forEach(w => { if (w.from.c === c.id || w.to.c === c.id) { delete w.mx; delete w.my; } }); })); };
 ED.copy = (cut) => { const L = ED.selComps(); if (!L.length) return; const ids = new Set(L.map(c => c.id)); ED.clip = { comps: deep(L), wires: deep(KL.P.wires.filter(w => ids.has(w.from.c) && ids.has(w.to.c))) }; try { localStorage.setItem('kapisimlogic.clip', JSON.stringify(ED.clip)); } catch (e) { } if (cut) ED.del(); else KL.ui.toast('📋 ' + t('Skopiowano', 'Copied') + ': ' + L.length); };
 ED.paste = (dx = 40) => {
-  let clip = ED.clip; try { clip = clip || JSON.parse(localStorage.getItem('kapisimlogic.clip')); } catch (e) { } if (!clip || !clip.comps.length) return;
+  let clip = ED.clip; try { clip = clip || KL.normalize(Object.assign({}, JSON.parse(localStorage.getItem('kapisimlogic.clip')), { format: KL.FORMAT })); } catch (e) { } if (!clip || !clip.comps.length) return;
   const map = new Map(); const comps = clip.comps.map(c => { const n = deep(c); n.id = uid('c'); n.x += dx; n.y += dx; map.set(c.id, n.id); if (KL.isInput(n) || KL.isOutput(n)) { if (KL.P.comps.some(o => o.p.label === n.p.label)) n.p.label = KL.nextLabel(KL.isInput(n) ? 'in' : 'out'); } return n; });
   const wires = clip.wires.map(w => Object.assign(deep(w), { id: uid('w'), from: { c: map.get(w.from.c), o: w.from.o }, to: { c: map.get(w.to.c), i: w.to.i } }, w.mx != null ? { mx: w.mx + dx } : {}, w.my != null ? { my: w.my + dx } : {}));
   KL.change(() => { KL.P.comps.push(...comps); KL.P.wires.push(...wires); }); ED.clip = { comps: comps.map(deep), wires: wires.map(deep) }; ED.select(comps.map(c => c.id));
@@ -1357,7 +1401,7 @@ function down(ev) {
   if (ev.button === 1 || space) { D = { k: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view().x, vy: view().y }; ev.preventDefault(); st.setPointerCapture(ev.pointerId); return; }
   if (ev.button !== 0) return;
   const pinEl = ev.target.closest('.pin');
-  if (pinEl) { const [cid, k, n] = pinEl.dataset.pin.split(':'); const c = KL.comp(cid); const P = KL.pins(c); let from;
+  if (pinEl) { const [, cid, k, n] = /^([^]*):([io]):(\d+)$/.exec(pinEl.dataset.pin); const c = KL.comp(cid); const P = KL.pins(c); let from;
     if (k === 'o') from = { c: cid, o: +n, p: P.outs[+n] };
     else { const ex = KL.wireInto(cid, +n); if (ex) { from = { c: ex.from.c, o: ex.from.o, p: KL.pins(KL.comp(ex.from.c)).outs[ex.from.o], detach: ex.id }; } else from = { c: cid, i: +n, p: P.ins[+n], rev: true }; }
     D = { k: 'wire', from, x: w.x, y: w.y, moved: false }; st.setPointerCapture(ev.pointerId); return; }
@@ -1483,7 +1527,7 @@ IO.timingSVG = (o = {}) => {
 
 /* ============ CSV, Excel ============ */
 const tableRows = tb => [[...tb.vars.map(v => v.name), ...tb.outs.map(o => o.name)], ...tb.rows.map(r => [...r.bits, ...r.out])];
-IO.toCSV = () => '\ufeff' + tableRows(A().table()).map(r => r.join(';')).join('\r\n') + '\r\n';
+IO.toCSV = () => '\ufeff' + tableRows(A().table()).map(r => r.map(one).join(';')).join('\r\n') + '\r\n';
 IO.toXLSX = () => {
   const tb = A().table(); const rows = tableRows(tb); const nIn = tb.vars.length;
   const col = KapiOffice.colName;
@@ -1492,6 +1536,10 @@ IO.toXLSX = () => {
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0FDF4"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>`;
   return O().xlsx({ styles, sheets: [{ name: t('Tabela prawdy', 'Truth table'), xml: sheet }] });
 };
+
+const one = s => String(s).replace(/[\r\n]+/g, ' '); // tytuł w komentarzu albo nagłówku: zawsze jeden wiersz
+/** tekst w Markdown: bez znaczników HTML i bez rozbijania tabeli */
+const md = s => one(s).replace(/&(?=#|\w)/g, '&amp;').replace(/</g, '&lt;').replace(/\]\(/g, ']\\(').replace(/\|/g, '\\|');
 
 /* ============ wyrażenia dla raportów ============ */
 IO.exprs = (note = 'alg') => {
@@ -1537,7 +1585,7 @@ const pr = (e, L) => { // wyrażenie w składni Verilog ('v') albo VHDL ('h')
 };
 IO.toVerilog = () => {
   const N = IO.netlist(); const w = p => (p.w > 1 ? `[${p.w - 1}:0] ` : '');
-  let s = `// ${KL.P.title} – KapiSimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
+  let s = `// ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
   const decl = N.eq.map(x => x.n); if (decl.length) s += `  wire ${decl.join(', ')};\n`; N.regs.forEach(r => { s += `  reg ${r.w > 1 ? `[${r.w - 1}:0] ` : ''}${r.q} = 0;\n`; });
   s += '\n' + N.eq.map(x => `  assign ${x.n} = ${pr(x.e, 'v')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'v'); s += '\n';
@@ -1552,7 +1600,7 @@ IO.toVerilog = () => {
 };
 IO.toVHDL = () => {
   const N = IO.netlist(); const ty = p => (p.w > 1 ? `std_logic_vector(${p.w - 1} downto 0)` : 'std_logic');
-  let s = `-- ${KL.P.title} – KapiSimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
+  let s = `-- ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
   N.eq.forEach(x => { s += `  signal ${x.n} : std_logic;\n`; }); N.regs.forEach(r => { s += `  signal ${r.q} : ${r.w > 1 ? `unsigned(${r.w - 1} downto 0)` : 'std_logic'} := ${r.w > 1 ? '(others => \'0\')' : "'0'"};\n`; });
   s += 'begin\n' + N.eq.map(x => `  ${x.n} <= ${pr(x.e, 'h')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'h'); const clk = c.type === 'cnt4' ? p(I[0]) : p(I[1]);
@@ -1566,14 +1614,14 @@ IO.toVHDL = () => {
 
 /* ============ raporty ============ */
 IO.toMarkdown = () => {
-  const { tb, list } = IO.exprs(); let s = `# ${KL.P.title}\n\n`;
+  const { tb, list } = IO.exprs(); let s = `# ${md(KL.P.title)}\n\n`;
   s += `${t('Elementy', 'Elements')}: ${KL.P.comps.length}, ${t('bramki', 'gates')}: ${KL.P.comps.filter(c => KL.def(c).cat === 'gate').length}, ${t('przewody', 'wires')}: ${KL.P.wires.length}\n\n`;
-  if (!tb.tooMany && tb.vars.length) { s += `## ${t('Tabela prawdy', 'Truth table')}\n\n| ${[...tb.vars.map(v => v.name), ...tb.outs.map(o => '**' + o.name + '**')].join(' | ')} |\n|${[...tb.vars, ...tb.outs].map(() => ':-:').join('|')}|\n` + tb.rows.map(r => `| ${[...r.bits, ...r.out].join(' | ')} |`).join('\n') + '\n\n'; }
-  if (list.length) { s += `## ${t('Wyrażenia', 'Expressions')}\n\n`; list.forEach(e => { s += `- **${e.name}** = ${e.struct}${e.min && e.min !== e.struct ? `  \n  ${t('po uproszczeniu', 'simplified')}: **${e.name}** = ${e.min}` : ''}\n`; }); }
+  if (!tb.tooMany && tb.vars.length) { s += `## ${t('Tabela prawdy', 'Truth table')}\n\n| ${[...tb.vars.map(v => md(v.name)), ...tb.outs.map(o => '**' + md(o.name) + '**')].join(' | ')} |\n|${[...tb.vars, ...tb.outs].map(() => ':-:').join('|')}|\n` + tb.rows.map(r => `| ${[...r.bits, ...r.out].join(' | ')} |`).join('\n') + '\n\n'; }
+  if (list.length) { s += `## ${t('Wyrażenia', 'Expressions')}\n\n`; list.forEach(e => { s += `- **${md(e.name)}** = ${md(e.struct)}${e.min && e.min !== e.struct ? `  \n  ${t('po uproszczeniu', 'simplified')}: **${md(e.name)}** = ${md(e.min)}` : ''}\n`; }); }
   if (tb.seq) s += `\n> ${t('Układ ma pamięć (przerzutniki lub sprzężenie zwrotne) – tabela pokazuje stan po włączeniu.', 'The circuit has memory (flip-flops or feedback) – the table shows the power-on state.')}\n`;
   return s + `\n---\nKapiSimLogic · © 2026 CappySoft.pl\n`;
 };
-IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${KL.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>KapiSimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
+IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${esc(KL.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>KapiSimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
 const png = async (svg, scale = 2) => { const c = await O().svgToCanvas(svg, scale); return { png: await O().pngBytes(c), w: c.width / scale, h: c.height / scale, c }; };
 IO.toDocx = async (o = {}) => {
   const { tb, list } = IO.exprs(); const B = [{ k: 'h1', text: KL.P.title }, { k: 'p', text: `KapiSimLogic · ${new Date().toLocaleDateString(KL.lang === 'en' ? 'en-GB' : 'pl-PL')}` }, { k: 'h2', text: t('Schemat układu', 'Circuit diagram') }];
@@ -1658,7 +1706,8 @@ const { t, esc, $, $$ } = KL;
 const UI = KL.ui = {}; const ED = () => KL.ed; const A = () => KL.an;
 
 /* ---------- preferencje ---------- */
-KL.prefs = (() => { try { return JSON.parse(localStorage.getItem('kapisimlogic.prefs')) || {}; } catch (e) { return {}; } })();
+const PREFS = { btab: ['table', 'expr', 'kmap', 'timing', null], note: ['alg', 'logic', 'words', 'code'], palClosed: {}, lastExpr: v => typeof v === 'string', lastExport: v => typeof v === 'string', expOpts: KL.OUT_OPTS, printOpts: KL.OUT_OPTS };
+KL.prefs = (() => { try { return KL.cleanPrefs(JSON.parse(localStorage.getItem('kapisimlogic.prefs')), PREFS); } catch (e) { return {}; } })();
 KL.savePrefs = () => { try { localStorage.setItem('kapisimlogic.prefs', JSON.stringify(KL.prefs)); } catch (e) { } };
 
 /* ---------- powiadomienia, menu, okna ---------- */
@@ -1860,7 +1909,7 @@ UI.tableDlg = () => {
 /* ---------- eksport i druk ---------- */
 const HINT = () => ({ kls: t('Plik projektu – otworzysz go ponownie w KapiSimLogic.', 'Project file – reopen it in KapiSimLogic.'), png: t('Obraz schematu do sprawozdania lub prezentacji.', 'A diagram image for a report or slides.'), jpg: t('Mniejszy plik, białe tło.', 'Smaller file, white background.'), svg: t('Grafika wektorowa – ostra przy każdym powiększeniu.', 'Vector – sharp at any zoom.'), timing: t('Wykres przebiegów czasowych z panelu na dole.', 'The timing diagram from the bottom panel.'), pdf: t('Schemat i tabela prawdy.', 'Diagram and truth table.'), docx: t('Gotowe sprawozdanie: schemat, tabela prawdy, wyrażenia, mapy Karnaugha.', 'A ready report: diagram, truth table, expressions, Karnaugh maps.'), pptx: t('Slajdy: schemat, tabela prawdy, mapy Karnaugha.', 'Slides: diagram, truth table, Karnaugh maps.'), html: t('Strona ze schematem, tabelą i wyrażeniami.', 'A page with diagram, table and expressions.'), md: t('Tabela prawdy i wyrażenia w Markdown.', 'Truth table and expressions in Markdown.'), csv: t('Tabela prawdy dla Excela i Arkuszy Google (można ją też wczytać z powrotem).', 'Truth table for Excel / Google Sheets (can be imported back).'), xlsx: t('Tabela prawdy w arkuszu Excel.', 'Truth table as an Excel sheet.'), v: t('Opis układu w Verilogu – do symulatorów i układów FPGA.', 'Verilog description – for simulators and FPGAs.'), vhd: t('Opis układu w VHDL – do symulatorów i układów FPGA.', 'VHDL description – for simulators and FPGAs.') });
 const seg = (o, k, list) => `<div class="seg">${list.map(([v, l]) => `<button class="${o[k] === v ? 'on' : ''}" data-o="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const optsHtml = (op, o) => (op.includes('scale') ? `<div class="fld"><span>${t('Rozdzielczość', 'Resolution')}</span>${seg(o, 'scale', [[1, '1×'], [2, '2×'], [3, '3×']])}</div>` : '') + (op.includes('quality') ? `<label class="fld"><span>${t('Jakość', 'Quality')}: ${Math.round(o.quality * 100)}%</span><input type="range" min="0.5" max="1" step="0.02" data-o="quality" value="${o.quality}"></label>` : '') + (op.includes('mono') ? `<div class="fld"><span>${t('Kolory', 'Colours')}</span>${seg(o, 'mono', [[false, '🎨 ' + t('kolorowo', 'colour')], [true, '🖤 ' + t('oszczędzanie tuszu', 'ink saver')]])}</div>` : '') + (op.includes('title') ? `<label class="chk"><input type="checkbox" data-o="title"${o.title ? ' checked' : ''}> ${t('dodaj tytuł', 'add title')}</label>` : '');
+const optsHtml = (op, o) => (op.includes('scale') ? `<div class="fld"><span>${t('Rozdzielczość', 'Resolution')}</span>${seg(o, 'scale', [[1, '1×'], [2, '2×'], [3, '3×']])}</div>` : '') + (op.includes('quality') ? `<label class="fld"><span>${t('Jakość', 'Quality')}: ${Math.round(o.quality * 100)}%</span><input type="range" min="0.5" max="1" step="0.02" data-o="quality" value="${esc(o.quality)}"></label>` : '') + (op.includes('mono') ? `<div class="fld"><span>${t('Kolory', 'Colours')}</span>${seg(o, 'mono', [[false, '🎨 ' + t('kolorowo', 'colour')], [true, '🖤 ' + t('oszczędzanie tuszu', 'ink saver')]])}</div>` : '') + (op.includes('title') ? `<label class="chk"><input type="checkbox" data-o="title"${o.title ? ' checked' : ''}> ${t('dodaj tytuł', 'add title')}</label>` : '');
 UI.exportDlg = (selId) => {
   const F = KL.io.formats(); const G = KL.io.groups(); let cur = F.find(f => f.id === (selId || KL.prefs.lastExport)) || F[1];
   const o = Object.assign({ scale: 2, quality: 0.92, title: false, mono: false }, KL.prefs.expOpts || {});
@@ -1892,7 +1941,7 @@ UI.start = (first) => {
   const m = UI.modal(`<div class="start"><div class="st-hero"><div class="st-logo">${KL.LOGO(64)}</div><div><h1>KapiSimLogic</h1><p>${t('Buduj układy logiczne z bramek, przełączników i diod, i od razu sprawdzaj, jak działają. Program sam ułoży tabelę prawdy, wyrażenie i mapę Karnaugha.', 'Build logic circuits from gates, switches and LEDs and see them work right away. The program writes the truth table, the expression and the Karnaugh map for you.')}</p></div>${first ? '' : '<button class="btn xs ghost st-x" data-close>✕</button>'}</div>
 <div class="st-sec">${t('Zacznij od przykładu', 'Start from an example')}</div><div class="st-grid">${KL.TEMPLATES.map((tp, i) => `<button class="st-card" data-tpl="${tp.id}"><div class="st-th">${thumbs[i]}</div><b>${tp.icon} ${esc(tp.name())}</b></button>`).join('')}</div>
 <div class="st-row"><button class="btn pri" data-act="blank">📄 ${t('Pusty układ', 'Blank circuit')}</button><button class="btn" data-act="expr">✍️ ${t('Z wyrażenia…', 'From an expression…')}</button><button class="btn" data-act="table">🔢 ${t('Z tabeli prawdy…', 'From a truth table…')}</button><button class="btn" data-act="open">📂 ${t('Otwórz plik…', 'Open file…')}</button>${KL.app.hasAutosave() && first ? `<button class="btn" data-act="continue">↩ ${t('Wróć do ostatniej pracy', 'Continue last work')}</button>` : ''}</div>
-${recent.length ? `<div class="st-sec">${t('Ostatnie projekty', 'Recent projects')}</div><div class="st-recent">${recent.map((r, i) => `<button data-recent="${i}"><b>${esc(r.title)}</b><span>${esc(new Date(r.at).toLocaleString(KL.lang === 'en' ? 'en-GB' : 'pl-PL'))} · ${r.n} ${t('el.', 'el.')}</span></button>`).join('')}</div>` : ''}<div class="st-foot">© 2026 CappySoft.pl</div></div>`, 'startm' + (first ? ' sticky' : ''));
+${recent.length ? `<div class="st-sec">${t('Ostatnie projekty', 'Recent projects')}</div><div class="st-recent">${recent.map((r, i) => `<button data-recent="${i}"><b>${esc(r.title)}</b><span>${esc(new Date(r.at).toLocaleString(KL.lang === 'en' ? 'en-GB' : 'pl-PL'))} · ${esc(r.n)} ${t('el.', 'el.')}</span></button>`).join('')}</div>` : ''}<div class="st-foot">© 2026 CappySoft.pl</div></div>`, 'startm' + (first ? ' sticky' : ''));
   m.addEventListener('click', ev => {
     const tp = ev.target.closest('[data-tpl]'); if (tp) { UI.closeModal(); KL.app.newProject(KL.template(tp.dataset.tpl)); return; }
     const r = ev.target.closest('[data-recent]'); if (r) { UI.closeModal(); KL.app.openRecent(+r.dataset.recent); return; }
@@ -1970,12 +2019,12 @@ APP.autosave = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { loc
 APP.saveView = () => APP.autosave();
 APP.hasAutosave = () => { try { return !!localStorage.getItem(AUTO); } catch (e) { return false; } };
 APP.savedLabel = () => (APP.autoAt ? `✓ ${t('autozapis', 'autosaved')} ${APP.autoAt.toLocaleTimeString(KL.lang === 'en' ? 'en-GB' : 'pl-PL', { hour: '2-digit', minute: '2-digit' })}` : '');
-APP.recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch (e) { return []; } };
+APP.recent = () => { try { const L = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(L) ? L.filter(r => r && typeof r.title === 'string' && typeof r.data === 'string') : []; } catch (e) { return []; } };
 APP.addRecent = () => { try { const data = serialize(); if (data.length > 2500000) return; const L = APP.recent().filter(r => r.title !== KL.P.title); L.unshift({ title: KL.P.title, at: Date.now(), n: KL.P.comps.length, data }); localStorage.setItem(RECENT, JSON.stringify(L.slice(0, 5))); } catch (e) { } };
-APP.openRecent = i => { const r = APP.recent()[i]; if (r) APP.loadProject(JSON.parse(r.data)); };
+APP.openRecent = i => { const r = APP.recent()[i]; if (!r) return; let P = null; try { P = JSON.parse(r.data); } catch (e) { /* uszkodzony wpis: komunikat z loadProject */ } APP.loadProject(P); };
 
 APP.init = () => {
-  KL.lang = Q.get('lang') || KL.prefs.lang || ((navigator.language || 'pl').startsWith('pl') ? 'pl' : 'en'); document.documentElement.lang = KL.lang;
+  KL.lang = KL.oneOf(Q.get('lang'), ['pl', 'en'], '') || KL.prefs.lang || ((navigator.language || 'pl').startsWith('pl') ? 'pl' : 'en'); document.documentElement.lang = KL.lang;
   if (Q.get('dark') === '1' || (Q.get('dark') !== '0' && KL.prefs.dark)) document.body.classList.add('dark');
   $('#logo').innerHTML = KL.LOGO(30);
   let P = null; try { P = JSON.parse(localStorage.getItem(AUTO)); if (P) P = KL.normalize(P); } catch (e) { P = null; }

@@ -13,12 +13,12 @@ KL.drawComp = (c, S, o = {}) => {
   const r = c.rot || 0; const tr = r === 1 ? `translate(${F(c.x + sz.h)},${F(c.y)}) rotate(90)` : r === 2 ? `translate(${F(c.x + sz.w)},${F(c.y + sz.h)}) rotate(180)` : r === 3 ? `translate(${F(c.x)},${F(c.y + sz.w)}) rotate(270)` : `translate(${F(c.x)},${F(c.y)})`;
   let inner = ''; try { inner = d.draw(c, S, V); } catch (e) { console.error(e); }
   const osc = KL.sim.oscComps && KL.sim.oscComps.has(c.id) && !S.mono;
-  return `<g class="kl-c${o.sel && o.sel.has(c.id) ? ' sel' : ''}${osc ? ' osc' : ''}" data-id="${c.id}" color="${S.ink}"><g transform="${tr}">${o.ed ? `<rect class="kl-hit" width="${sz.w}" height="${sz.h}" fill="transparent"/>` : ''}${inner}</g></g>`;
+  return `<g class="kl-c${o.sel && o.sel.has(c.id) ? ' sel' : ''}${osc ? ' osc' : ''}" data-id="${esc(c.id)}" color="${S.ink}"><g transform="${tr}">${o.ed ? `<rect class="kl-hit" width="${F(sz.w)}" height="${F(sz.h)}" fill="transparent"/>` : ''}${inner}</g></g>`;
 };
 KL.drawWire = (w, S, o = {}) => {
   const pts = KL.route(w); if (!pts) return ''; const v = KL.sim.wireVal(w); const d = 'M' + pts.map(p => F(p[0]) + ' ' + F(p[1])).join('L');
   const sel = o.selW && o.selW.has(w.id);
-  return `<g class="kl-w${sel ? ' sel' : ''}" data-w="${w.id}">${o.ed ? `<path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>` : ''}${sel ? `<path d="${d}" stroke="#f59e0b" stroke-width="7" fill="none" stroke-linejoin="round" opacity="0.55"/>` : ''}<path d="${d}" stroke="${S.wire(v)}" stroke-width="${S.mono ? (v ? 2.2 : 1.6) : v ? 2.8 : 2.2}" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+  return `<g class="kl-w${sel ? ' sel' : ''}" data-w="${esc(w.id)}">${o.ed ? `<path d="${d}" stroke="transparent" stroke-width="12" fill="none"/>` : ''}${sel ? `<path d="${d}" stroke="#f59e0b" stroke-width="7" fill="none" stroke-linejoin="round" opacity="0.55"/>` : ''}<path d="${d}" stroke="${S.wire(v)}" stroke-width="${S.mono ? (v ? 2.2 : 1.6) : v ? 2.8 : 2.2}" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
 };
 /** kropki w miejscach rozgałęzień (kilka przewodów z jednego wyjścia) */
 KL.drawDots = (S) => {

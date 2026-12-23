@@ -98,14 +98,15 @@ Adres `index.html?template=counter&lang=en` otwiera wybrany przykład i język. 
 
 Czysty JavaScript bez bibliotek i bez kroku budowania.
 
-- `js/util.js`: tekst, ZIP, kompresja, pobieranie
+- `js/kapi-office.js`: wspólny moduł KapiOffice (DOCX, PDF, PPTX, XLSX, ZIP, BMP, druk); nie zmieniać w aplikacji
+- `js/util.js`: tekst, pobieranie
 - `js/model.js`: projekt, elementy, obroty, piny, trasy przewodów, historia
 - `js/comps.js`: 33 elementy, czyli rysunek (ANSI i IEC), piny i działanie
 - `js/sim.js`: symulacja falami, rozstrzyganie wyścigów, wykrywanie oscylacji, zegar, przebiegi, obliczenia do tabeli prawdy
 - `js/render.js`: rysowanie układu, kropki rozgałęzień, SVG do eksportu
 - `js/analyze.js`: tabela prawdy, wyrażenia z budowy układu, Quine–McCluskey, mapa Karnaugha, parser wyrażeń, budowa układu, zamiana na NAND / NOR
 - `js/templates.js`: przykłady
-- `js/office.js`: rasteryzacja, PDF, DOCX, PPTX, druk
+- `js/office.js`: podłączenie KapiOffice do aplikacji
 - `js/editor.js`: plansza, zaznaczanie, przewody, mysz i klawiatura
 - `js/io.js`: eksporty (w tym Verilog i VHDL), importy, druk
 - `js/ui.js`: menu, paleta, panel właściwości, panel analizy, okna

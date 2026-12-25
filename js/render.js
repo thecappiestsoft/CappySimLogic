@@ -1,4 +1,4 @@
-/* KapiSimLogic · rysowanie układu: elementy, przewody ze stanem 0/1, kropki rozgałęzień; SVG do eksportu */
+/* CappySimLogic · rysowanie układu: elementy, przewody ze stanem 0/1, kropki rozgałęzień; SVG do eksportu */
 'use strict';
 (function () {
 const { esc, F } = KL;

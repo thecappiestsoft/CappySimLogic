@@ -1,4 +1,4 @@
-/* KapiSimLogic · eksporty (obrazy, PDF, Word, PowerPoint, CSV, Excel, Markdown, HTML, Verilog, VHDL), importy i druk */
+/* CappySimLogic · eksporty (obrazy, PDF, Word, PowerPoint, CSV, Excel, Markdown, HTML, Verilog, VHDL), importy i druk */
 'use strict';
 (function () {
 const { t, esc, xesc, F, download, safeName, readFileAs } = KL;
@@ -32,7 +32,7 @@ const tableRows = tb => [[...tb.vars.map(v => v.name), ...tb.outs.map(o => o.nam
 IO.toCSV = () => '\ufeff' + tableRows(A().table()).map(r => r.map(one).join(';')).join('\r\n') + '\r\n';
 IO.toXLSX = () => {
   const tb = A().table(); const rows = tableRows(tb); const nIn = tb.vars.length;
-  const col = KapiOffice.colName;
+  const col = CappyOffice.colName;
   const cell = (v, r, c) => { const ref = col(c) + (r + 1); const st = r === 0 ? (c < nIn ? 1 : 2) : c >= nIn && v === 1 ? 3 : 4; return typeof v === 'number' ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t>${xesc(v)}</t></is></c>`; };
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${rows[0].length}" width="9" customWidth="1"/></cols><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(v, ri, ci)).join('')}</row>`).join('')}</sheetData></worksheet>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE9FE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0FDF4"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>`;
@@ -87,7 +87,7 @@ const pr = (e, L) => { // wyrażenie w składni Verilog ('v') albo VHDL ('h')
 };
 IO.toVerilog = () => {
   const N = IO.netlist(); const w = p => (p.w > 1 ? `[${p.w - 1}:0] ` : '');
-  let s = `// ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
+  let s = `// ${one(KL.P.title)} – CappySimLogic (© 2026 CappySoft.pl)\nmodule ${N.name} (\n${[...N.ports.in.map(p => `  input  wire ${w(p)}${p.n}`), ...N.ports.out.map(p => `  output wire ${w(p)}${p.n}`)].join(',\n')}\n);\n`;
   const decl = N.eq.map(x => x.n); if (decl.length) s += `  wire ${decl.join(', ')};\n`; N.regs.forEach(r => { s += `  reg ${r.w > 1 ? `[${r.w - 1}:0] ` : ''}${r.q} = 0;\n`; });
   s += '\n' + N.eq.map(x => `  assign ${x.n} = ${pr(x.e, 'v')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'v'); s += '\n';
@@ -102,7 +102,7 @@ IO.toVerilog = () => {
 };
 IO.toVHDL = () => {
   const N = IO.netlist(); const ty = p => (p.w > 1 ? `std_logic_vector(${p.w - 1} downto 0)` : 'std_logic');
-  let s = `-- ${one(KL.P.title)} – KapiSimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
+  let s = `-- ${one(KL.P.title)} – CappySimLogic (© 2026 CappySoft.pl)\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\nentity ${N.name} is\n  port (\n${[...N.ports.in.map(p => `    ${p.n} : in  ${ty(p)}`), ...N.ports.out.map(p => `    ${p.n} : out ${ty(p)}`)].join(';\n')}\n  );\nend entity;\n\narchitecture rtl of ${N.name} is\n`;
   N.eq.forEach(x => { s += `  signal ${x.n} : std_logic;\n`; }); N.regs.forEach(r => { s += `  signal ${r.q} : ${r.w > 1 ? `unsigned(${r.w - 1} downto 0)` : 'std_logic'} := ${r.w > 1 ? '(others => \'0\')' : "'0'"};\n`; });
   s += 'begin\n' + N.eq.map(x => `  ${x.n} <= ${pr(x.e, 'h')};`).join('\n') + '\n';
   N.regs.forEach(({ c, q, I }) => { const p = x => pr(x, 'h'); const clk = c.type === 'cnt4' ? p(I[0]) : p(I[1]);
@@ -123,10 +123,10 @@ IO.toMarkdown = () => {
   if (tb.seq) s += `\n> ${t('Układ ma pamięć (przerzutniki lub sprzężenie zwrotne) – tabela pokazuje stan po włączeniu.', 'The circuit has memory (flip-flops or feedback) – the table shows the power-on state.')}\n`;
   return s + `\n---\nKapiSimLogic · © 2026 CappySoft.pl\n`;
 };
-IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${esc(KL.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>KapiSimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
+IO.toHtml = () => { const { tb, list } = IO.exprs(); return `<!DOCTYPE html><html lang="${esc(KL.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(KL.P.title)}</title><style>body{font-family:"Segoe UI",Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}h1{color:#6d28d9}.fig{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px}code{background:#f5f3ff;padding:2px 6px;border-radius:6px}footer{color:#64748b;font-size:13px;margin-top:30px}</style></head><body><h1>${esc(KL.P.title)}</h1><div class="fig">${KL.svg({})}</div>${!tb.tooMany && tb.vars.length ? `<h2>${t('Tabela prawdy', 'Truth table')}</h2><div class="fig">${IO.tableSVG(tb)}</div>` : ''}${list.length ? `<h2>${t('Wyrażenia', 'Expressions')}</h2><ul>${list.map(e => `<li><b>${esc(e.name)}</b> = <code>${esc(e.struct)}</code>${e.min && e.min !== e.struct ? `<br>${t('po uproszczeniu', 'simplified')}: <code>${esc(e.min)}</code>` : ''}</li>`).join('')}</ul>` : ''}<footer>CappySimLogic · © 2026 CappySoft.pl</footer></body></html>`; };
 const png = async (svg, scale = 2) => { const c = await O().svgToCanvas(svg, scale); return { png: await O().pngBytes(c), w: c.width / scale, h: c.height / scale, c }; };
 IO.toDocx = async (o = {}) => {
-  const { tb, list } = IO.exprs(); const B = [{ k: 'h1', text: KL.P.title }, { k: 'p', text: `KapiSimLogic · ${new Date().toLocaleDateString(KL.lang === 'en' ? 'en-GB' : 'pl-PL')}` }, { k: 'h2', text: t('Schemat układu', 'Circuit diagram') }];
+  const { tb, list } = IO.exprs(); const B = [{ k: 'h1', text: KL.P.title }, { k: 'p', text: `CappySimLogic · ${new Date().toLocaleDateString(KL.lang === 'en' ? 'en-GB' : 'pl-PL')}` }, { k: 'h2', text: t('Schemat układu', 'Circuit diagram') }];
   const im = await png(KL.svg({ mono: o.mono })); B.push({ k: 'img', png: im.png, w: im.w, h: im.h });
   if (!tb.tooMany && tb.vars.length) { B.push({ k: 'h2', text: t('Tabela prawdy', 'Truth table') }); const rows = tableRows(tb).map(r => r.map(String)); B.push({ k: 'table', rows, head: true }); if (tb.seq) B.push({ k: 'note', text: t('Układ ma pamięć – tabela pokazuje stan po włączeniu.', 'The circuit has memory – the table shows the power-on state.') }); }
   if (list.length) { B.push({ k: 'h2', text: t('Wyrażenia logiczne', 'Boolean expressions') }); list.forEach(e => { B.push({ k: 'li', text: `${e.name} = ${e.struct}` }); if (e.min && e.min !== e.struct) B.push({ k: 'li', lvl: 1, text: `${t('po uproszczeniu', 'simplified')}: ${e.name} = ${e.min}` }); }); }
@@ -148,7 +148,7 @@ IO.formats = () => {
   const nm = safeName(KL.P.title); const svgO = o => ({ mono: o.mono, title: o.title ? KL.P.title : '' });
   const img = (ext, type, q) => async o => { const c = await O().svgToCanvas(KL.svg(svgO(o)), o.scale || 2); const blob = type === 'bmp' ? O().bmp(c) : await O().blob(c, type, q ? o.quality : undefined); download(`${nm}.${ext}`, blob); };
   return [
-    { id: 'kls', grp: 'proj', icon: '🦫', name: t('Projekt KapiSimLogic', 'KapiSimLogic project'), ext: KL.EXT, run: () => KL.app.save() },
+    { id: 'kls', grp: 'proj', icon: '🦫', name: t('Projekt CappySimLogic', 'CappySimLogic project'), ext: KL.EXT, run: () => KL.app.save() },
     { id: 'png', grp: 'img', icon: '🖼️', name: 'PNG', ext: '.png', opts: ['scale', 'title', 'mono'], run: img('png', 'image/png') },
     { id: 'jpg', grp: 'img', icon: '📷', name: 'JPG', ext: '.jpg', opts: ['scale', 'title', 'mono', 'quality'], run: img('jpg', 'image/jpeg', true) },
     { id: 'svg', grp: 'img', icon: '✒️', name: t('SVG (wektor)', 'SVG (vector)'), ext: '.svg', opts: ['title', 'mono'], run: o => download(`${nm}.svg`, KL.svg(svgO(o)), 'image/svg+xml') },
@@ -166,7 +166,7 @@ IO.formats = () => {
 };
 
 /* ============ otwieranie i import ============ */
-IO.accept = [KL.EXT, '.kapisimlogic', '.json', '.csv', '.txt'].join(',');
+IO.accept = [KL.EXT, '.cappysimlogic', '.KapiSimLogic', '.kapisimlogic', '.json', '.csv', '.txt'].join(',');
 IO.fromCSV = txt => {
   const L = txt.replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean); if (L.length < 2) throw new Error(t('Za mało wierszy.', 'Not enough rows.'));
   const sep = L[0].includes(';') ? ';' : L[0].includes('\t') ? '\t' : ','; const head = L[0].split(sep).map(s => s.trim()); const data = L.slice(1).map(l => l.split(sep).map(s => s.trim()));

@@ -1,4 +1,4 @@
-/* KapiSimLogic · symulacja zdarzeniowa.
+/* CappySimLogic · symulacja zdarzeniowa.
    Zmiany rozchodzą się „falami” (jak w prawdziwym układzie: wszystkie elementy liczą równocześnie, potem zmieniają wyjścia),
    dzięki czemu przerzutniki taktowane wspólnym zegarem działają poprawnie. Gdy układ nie uspokaja się (wyścig, np. zatrzask
    z dwóch bramek NOR), wynik rozstrzyga ocena po kolei; jeśli i to nie pomaga – układ oscyluje i jest to zgłaszane. */

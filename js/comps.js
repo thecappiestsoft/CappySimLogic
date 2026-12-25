@@ -1,4 +1,4 @@
-/* KapiSimLogic · elementy: bramki (symbole ANSI i IEC), wejścia, wyjścia, przerzutniki, bloki.
+/* CappySimLogic · elementy: bramki (symbole ANSI i IEC), wejścia, wyjścia, przerzutniki, bloki.
    Każdy element: cat, name(), size(c), pins(c) (lokalnie, przed obrotem), eval(c, ins, mem) → wyjścia, draw(c, S, V) → SVG. */
 'use strict';
 (function () {

@@ -1,4 +1,4 @@
-/* KapiSimLogic · gotowe przykłady */
+/* CappySimLogic · gotowe przykłady */
 'use strict';
 (function () {
 const { t, uid } = KL;

@@ -1,4 +1,4 @@
-/* KapiSimLogic · analiza i synteza: tabela prawdy, wyrażenia (z budowy układu i zminimalizowane metodą Quine'a–McCluskeya),
+/* CappySimLogic · analiza i synteza: tabela prawdy, wyrażenia (z budowy układu i zminimalizowane metodą Quine'a–McCluskeya),
    mapa Karnaugha, parser wyrażeń, budowa układu z wyrażenia lub tabeli, zamiana na same bramki NAND / NOR. */
 'use strict';
 (function () {

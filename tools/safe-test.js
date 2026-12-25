@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* node tools/safe-test.js   Dane z pliku, tabeli CSV, pamięci przeglądarki i adresu nie mogą stać się kodem: ani w aplikacji, ani w eksportach.
-   Chrome lub Edge, bez internetu. Znacznik w danych próbuje tylko ustawić zmienną window.__zle. PLIK=dist/KapiSimLogic.html sprawdza wersję w jednym pliku. */
+   Chrome lub Edge, bez internetu. Znacznik w danych próbuje tylko ustawić zmienną window.__zle. PLIK=dist/CappySimLogic.html sprawdza wersję w jednym pliku. */
 'use strict';
 const path = require('path'), { run, wait } = require('./browser.js'), ROOT = path.join(__dirname, '..');
 const J = JSON.stringify, FILE = process.env.PLIK || 'index.html';
@@ -29,7 +29,7 @@ const tour = T => T.ev(`(async()=>{window.__zle=0;const w=ms=>new Promise(r=>set
  await act('druk',async()=>{KL.io.print({title:true,table:true,kmap:true,timing:true});await w(40);const f=[...document.querySelectorAll('iframe')].pop();f.contentWindow.print=()=>{};if(f.contentWindow.__zle||f.contentDocument.querySelector(mark))out.push('druk');await w(420)});
  return [...new Set(out)]})()`);
 const quiet = async (T, ok, what) => { const r = await tour(T); ok(!r.length, what + (r.length ? ' | uruchomiło się lub popsuło: ' + r.join(', ').slice(0, 600) : '')); };
-const file = (T, o, n = 'x.KapiSimLogic') => T.ev(`KL.io.openFile(new File([typeof ${o}==='string'?${o}:JSON.stringify(${o})],${J(n)}))`);
+const file = (T, o, n = 'x.CappySimLogic') => T.ev(`KL.io.openFile(new File([typeof ${o}==='string'?${o}:JSON.stringify(${o})],${J(n)}))`);
 
 run(ROOT, {
   async plik(b, ok) {

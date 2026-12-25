@@ -1,4 +1,4 @@
-/* KapiSimLogic · narzędzia wspólne (DOM, tekst, geometria, ZIP, CRC, kompresja, pobieranie) */
+/* CappySimLogic · narzędzia wspólne (DOM, tekst, geometria, ZIP, CRC, kompresja, pobieranie) */
 'use strict';
 const KL = window.KL = window.KL || {};
 
@@ -112,8 +112,8 @@ function segDist(p, a, b) {
   return Math.hypot(p.x - (a.x + dx * k), p.y - (a.y + dy * k));
 }
 
-/* ---------- ZIP, CRC32, kompresja, base64: z modułu KapiOffice ---------- */
-const { crc32, makeZip, readZip, inflateRaw, deflateRaw, zlibDeflate, b64, unb64, u8 } = KapiOffice.zip;
+/* ---------- ZIP, CRC32, kompresja, base64: z modułu CappyOffice ---------- */
+const { crc32, makeZip, readZip, inflateRaw, deflateRaw, zlibDeflate, b64, unb64, u8 } = CappyOffice.zip;
 
 /* ---------- pobieranie plików ---------- */
 function download(name, data, type = 'application/octet-stream') {

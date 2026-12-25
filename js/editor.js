@@ -1,4 +1,4 @@
-/* KapiSimLogic · edytor: widok (przesuwanie, powiększanie), zaznaczanie, przesuwanie elementów, rysowanie przewodów od pinu do pinu,
+/* CappySimLogic · edytor: widok (przesuwanie, powiększanie), zaznaczanie, przesuwanie elementów, rysowanie przewodów od pinu do pinu,
    klikanie przełączników i przycisków, schowek, obracanie, klawiatura */
 'use strict';
 (function () {

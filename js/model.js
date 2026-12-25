@@ -1,8 +1,8 @@
-/* KapiSimLogic · model: projekt, elementy, przewody, geometria pinów, trasy przewodów, historia zmian */
+/* CappySimLogic · model: projekt, elementy, przewody, geometria pinów, trasy przewodów, historia zmian */
 'use strict';
 (function () {
 const { t, uid, deep, plain, isObj, text, oneOf, safeId, uniqueIds, num, color } = KL;
-KL.FORMAT = 'KapiSimLogic'; KL.VERSION = 1; KL.EXT = '.KapiSimLogic'; KL.GRID = 10;
+KL.FORMAT = 'KapiSimLogic'; KL.VERSION = 1; KL.EXT = '.CappySimLogic'; KL.GRID = 10;
 KL.newProject = () => ({ format: KL.FORMAT, version: KL.VERSION, title: t('Nowy układ', 'New circuit'), style: 'ansi', comps: [], wires: [], speed: 2, view: null });
 KL.comp = id => KL.P.comps.find(c => c.id === id) || null;
 KL.wire = id => KL.P.wires.find(w => w.id === id) || null;
@@ -58,7 +58,7 @@ const PROPS = { n: v => int(v, 2, 1, 64), bits: v => int(v, 4, 1, 30), val: v =>
 const cleanP = (type, p) => { const D = KL.C[type].p || {}; p = Object.assign({}, deep(D), isObj(p) ? p : {}); for (const k of Object.keys(PROPS)) if (k in p) p[k] = PROPS[k](p[k], D[k]); return p; };
 /** projekt z pliku albo pamięci przeglądarki: sprawdzona kopia (typy, wartości z listy, identyfikatory razem z przewodami) */
 KL.normalize = P => {
-  if (!P || P.format !== KL.FORMAT || !Array.isArray(P.comps)) throw new Error(t('To nie jest plik KapiSimLogic.', 'This is not a KapiSimLogic file.'));
+  if (!P || P.format !== KL.FORMAT || !Array.isArray(P.comps)) throw new Error(t('To nie jest plik CappySimLogic.', 'This is not a CappySimLogic file.'));
   P = Object.assign(KL.newProject(), plain(P)); P.title = text(P.title); P.version = num(P.version, KL.VERSION); P.style = oneOf(P.style, ['ansi', 'iec'], 'ansi'); P.speed = num(P.speed, 2, 0.1, 60);
   P.view = isObj(P.view) ? { x: num(P.view.x, 60), y: num(P.view.y, 40), z: num(P.view.z, 1, 0.05, 20) } : null;
   P.comps = uniqueIds(P.comps.filter(c => isObj(c) && typeof c.type === 'string' && KL.C[c.type] && (c.id = safeId(c.id))).map(c => Object.assign({}, c, { x: num(c.x), y: num(c.y), rot: ((int(c.rot, 0) % 4) + 4) % 4, p: cleanP(c.type, c.p) })));

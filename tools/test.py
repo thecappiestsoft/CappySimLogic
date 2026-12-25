@@ -1,4 +1,4 @@
-"""Testy KapiSimLogic w prawdziwej przeglądarce (Playwright + Chromium).
+"""Testy CappySimLogic w prawdziwej przeglądarce (Playwright + Chromium).
 Użycie: python3 tools/test.py [--out katalog]
 Sprawdza: elementy (rysowanie, działanie bramek), przykłady (sumator, licznik, zatrzask, dekoder), analizę (parser, minimalizacja,
 NAND/NOR, Karnaugh), mysz (paleta, przewody, przełączniki, przesuwanie, zaznaczanie), tabelę prawdy, druk czarno-biały,
@@ -146,7 +146,7 @@ with sync_playwright() as p:
     print('8. Import i ponowne otwarcie')
     home()
     with open(files['kls'], 'rb') as fh: data = list(fh.read())
-    r = E(f"KL.app.newProject(null); await KL.io.openFile(new File([new Uint8Array({json.dumps(data)})], 'x.KapiSimLogic')); return [KL.P.comps.length, KL.P.wires.length, KL.P.title];"); ok(r[0] == 10 and r[1] == 12, f'ponowne otwarcie .KapiSimLogic {r}')
+    r = E(f"KL.app.newProject(null); await KL.io.openFile(new File([new Uint8Array({json.dumps(data)})], 'x.CappySimLogic')); return [KL.P.comps.length, KL.P.wires.length, KL.P.title];"); ok(r[0] == 10 and r[1] == 12, f'ponowne otwarcie .CappySimLogic {r}')
     with open(files['csv'], 'rb') as fh: data = list(fh.read())
     r = E(f"await KL.io.openFile(new File([new Uint8Array({json.dumps(data)})], 'tab.csv')); return KL.an.table().rows.map(r => r.out.join('')).join(' ');"); ok(r == '00 01 01 10 01 10 10 11', f'import tabeli prawdy z CSV buduje układ ({r})')
 

@@ -1,12 +1,12 @@
-# 🦫 KapiSimLogic
+# 🦫 CappySimLogic
 
-🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [KapiSimLogic na CappySoft.pl](https://cappysoft.pl/2026/12/18/kapisimlogic/)
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [CappySimLogic na CappySoft.pl](https://cappysoft.pl/2026/12/18/kapisimlogic/)
 
 **Symulator układów logicznych w przeglądarce.** Przeciągasz na planszę przełączniki, bramki i diody, łączysz je przewodami i od razu widzisz, jak płynie sygnał: zielony przewód to 1, szary to 0. Program sam układa **tabelę prawdy**, wyprowadza **wyrażenie logiczne**, **upraszcza** je i rysuje **mapę Karnaugha**. Działa też w drugą stronę: z wyrażenia albo z tabeli prawdy zbuduje gotowy układ.
 
 Program jest pomyślany dla uczniów (informatyka, technika, technik informatyk i elektronik) i nauczycieli. Działa bez instalacji i bez internetu, a pliki zostają na Twoim komputerze.
 
-👉 **Uruchom:** otwórz `index.html` albo jednoplikową wersję `dist/KapiSimLogic.html`.
+👉 **Uruchom:** otwórz `index.html` albo jednoplikową wersję `dist/CappySimLogic.html`.
 
 ---
 
@@ -55,12 +55,12 @@ Program jest pomyślany dla uczniów (informatyka, technika, technik informatyk 
 
 | Rodzaj | Formaty |
 |---|---|
-| Projekt | **`.KapiSimLogic`** (JSON) z autozapisem i listą ostatnich projektów |
+| Projekt | **`.CappySimLogic`** (JSON) z autozapisem i listą ostatnich projektów |
 | Obrazy | PNG, JPG, SVG schematu; SVG przebiegów czasowych |
 | Dokumenty | PDF (schemat i tabela prawdy), **Word – gotowe sprawozdanie** (schemat, tabela, wyrażenia, mapy Karnaugha), **PowerPoint**, strona HTML, Markdown |
 | Tabela prawdy | CSV, **Excel** |
 | Języki opisu sprzętu | **Verilog** (`.v`) i **VHDL** (`.vhd`): do symulatorów i układów FPGA, łącznie z przerzutnikami i licznikami |
-| Import | `.KapiSimLogic`, **tabela prawdy CSV** (program buduje z niej układ), plik `.txt` z wyrażeniami |
+| Import | `.CappySimLogic`, **tabela prawdy CSV** (program buduje z niej układ), plik `.txt` z wyrażeniami |
 
 **🖨️ Druk** (Ctrl+P) obejmuje schemat i opcjonalnie tabelę prawdy, mapy Karnaugha i przebiegi. Tryb **🖤 oszczędzania tuszu** daje czarne linie i białe wypełnienia, a przewody z 1 są grubsze. Jest on widoczny w podglądzie.
 
@@ -92,13 +92,13 @@ Program jest pomyślany dla uczniów (informatyka, technika, technik informatyk 
 | Ctrl+S / Ctrl+O / Ctrl+E / Ctrl+P | zapisz / otwórz / eksport / druk |
 | F1 | pomoc |
 
-Adres `index.html?template=counter&lang=en` otwiera wybrany przykład i język. `?expr=Y=A LUB NIE B;Z=A ORAZ B` buduje układ z wyrażeń (`&title=…`, `&note=…` – notatka obok, `&tab=table|expr|kmap|timing` – zakładka na dole). Parametry można też podać po `#`. Z `&embed=1` program działa w trybie osadzonym w kursie KapiPasta – Algorytmy: nie zapisuje projektu ani listy ostatnich, a Esc zamyka okno laboratorium.
+Adres `index.html?template=counter&lang=en` otwiera wybrany przykład i język. `?expr=Y=A LUB NIE B;Z=A ORAZ B` buduje układ z wyrażeń (`&title=…`, `&note=…` – notatka obok, `&tab=table|expr|kmap|timing` – zakładka na dole). Parametry można też podać po `#`. Z `&embed=1` program działa w trybie osadzonym w kursie CappyPasta – Algorytmy: nie zapisuje projektu ani listy ostatnich, a Esc zamyka okno laboratorium.
 
 ## Budowa
 
 Czysty JavaScript bez bibliotek i bez kroku budowania.
 
-- `js/kapi-office.js`: wspólny moduł KapiOffice (DOCX, PDF, PPTX, XLSX, ZIP, BMP, druk); nie zmieniać w aplikacji
+- `js/kapi-office.js`: wspólny moduł CappyOffice (DOCX, PDF, PPTX, XLSX, ZIP, BMP, druk); nie zmieniać w aplikacji
 - `js/util.js`: tekst, pobieranie
 - `js/model.js`: projekt, elementy, obroty, piny, trasy przewodów, historia
 - `js/comps.js`: 33 elementy, czyli rysunek (ANSI i IEC), piny i działanie
@@ -106,7 +106,7 @@ Czysty JavaScript bez bibliotek i bez kroku budowania.
 - `js/render.js`: rysowanie układu, kropki rozgałęzień, SVG do eksportu
 - `js/analyze.js`: tabela prawdy, wyrażenia z budowy układu, Quine–McCluskey, mapa Karnaugha, parser wyrażeń, budowa układu, zamiana na NAND / NOR
 - `js/templates.js`: przykłady
-- `js/office.js`: podłączenie KapiOffice do aplikacji
+- `js/office.js`: podłączenie CappyOffice do aplikacji
 - `js/editor.js`: plansza, zaznaczanie, przewody, mysz i klawiatura
 - `js/io.js`: eksporty (w tym Verilog i VHDL), importy, druk
 - `js/ui.js`: menu, paleta, panel właściwości, panel analizy, okna
@@ -118,7 +118,7 @@ Czysty JavaScript bez bibliotek i bez kroku budowania.
   - mysz (paleta, przewody, przełączniki, przesuwanie, ramka), panel analizy,
   - druk czarno-biały, wszystkie eksporty i importy, LibreOffice
 - `tools/safe-test.js`: spreparowany plik, tabela CSV, autozapis, schowek, ustawienia i adres niczego nie uruchamiają w aplikacji ani w eksportach, a zwykłe pliki otwierają się bez zmian (`node tools/safe-test.js`, bez bibliotek, potrzebny Chrome lub Edge)
-- `tools/bundle.js`: wersja w jednym pliku `dist/KapiSimLogic.html`
+- `tools/bundle.js`: wersja w jednym pliku `dist/CappySimLogic.html`
 
 ```
 pip install playwright pypdf python-docx python-pptx openpyxl

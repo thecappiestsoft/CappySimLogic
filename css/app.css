@@ -1,4 +1,4 @@
-/* KapiSimLogic · wygląd aplikacji */
+/* CappySimLogic · wygląd aplikacji */
 :root {
   --bg: #f3f1f8; --panel: #ffffff; --panel2: #f8fafc; --line: #e2e8f0; --line2: #cbd5e1; --text: #1e293b; --muted: #64748b; --pri: #6d28d9; --pri2: #8b5cf6; --pri-soft: #f5f3ff; --ok: #16a34a; --warn: #d97706; --err: #dc2626;
   --paper: #ffffff; --grid: #cbd5e1; --shadow: 0 10px 30px rgba(15, 23, 42, .12), 0 2px 6px rgba(15, 23, 42, .06); --r: 10px;
@@ -156,7 +156,7 @@ body.embed .tb-menus [data-menu="help"], body.embed #newBtn { display: none; }
 @media (max-width: 800px) { .main { grid-template-columns: 1fr; } .side { display: none; } #msBtn, #critBtn { display: none; } .st-grid { grid-template-columns: 1fr 1fr; } }
 
 
-/* ====== KapiSimLogic ====== */
+/* ====== CappySimLogic ====== */
 .main { display: grid; grid-template-columns: 236px minmax(0, 1fr) 300px; min-height: 0; }
 .left { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .pal-q { padding: 8px; border-bottom: 1px solid var(--line); } .pal-q input { width: 100%; padding: 6px 9px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); }

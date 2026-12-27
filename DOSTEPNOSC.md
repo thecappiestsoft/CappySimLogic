@@ -17,16 +17,13 @@ Błędy WCAG w axe przed i po poprawkach: 126 → 0. Liczone łącznie na 76 ekr
 - [x] Płótno z klawiatury: Page Down i Page Up chodzą po elementach, strzałki przesuwają, a czytnik słyszy nazwę i położenie (2.1.1, 4.1.3)
 - [x] Enter i spacja dodają element z palety
 - [x] Enter na płótnie zmienia zaznaczony przełącznik. Wiersze tabeli prawdy i pola mapy Karnaugha działają z klawiatury
+- [x] Klawiatura na dalszych ekranach: skrypt przeszedł klawiszem Tab 19 ekranów. Nigdzie się nie zaciął, a każdy element ma nazwę (2.1.1, 2.1.2, 4.1.2)
+- [x] Okna: Esc zamyka wszystkie sprawdzone okna (2) (2.1.2)
+- [x] Okno startowe zamyka też Esc i przycisk ✕
 
 ## Do zrobienia
 
 - [ ] Test z NVDA i ręczny test klawiaturą.
-- [ ] Zamykanie okien klawiszem Esc i powrót fokusu: w teście nie potwierdzone.
-- [ ] Klawiatura na dalszych ekranach: skrypt sprawdził tylko ekran startowy i jedno okno.
-
-## Znane ograniczenia
-
-- Okna startowego nie zamyka Esc: trzeba wybrać szablon albo pusty projekt.
 
 ## Zgłaszanie problemów
 

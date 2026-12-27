@@ -1,12 +1,14 @@
 /* cappy-a11y v1 – wspólna warstwa */
 .a11y-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 h1:focus, h2:focus { outline: none; }
-.a11y-skok { position: fixed; left: 8px; top: 8px; z-index: 99; padding: 10px 16px; border-radius: 8px; background: #fff; color: #111; font-weight: 700; } .a11y-skok:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.a11y-skok { position: fixed; left: 8px; top: 8px; z-index: 99; padding: 10px 16px; border-radius: 8px; background: #fff; color: #111; font-weight: 700; } .a11y-skok:not(:focus) { transform: translateY(-300%); }
+#a11y-polite { position: fixed; left: 0; top: 0; }
 main:focus, [role=main]:focus { outline: none; }
 th { position: relative; }
+svg[tabindex]:focus-visible, canvas[tabindex]:focus-visible { outline: 3px solid #1d4ed8 !important; outline-offset: -3px !important; }
 /* kontrast (1.4.3), cele 24 px (2.5.8) */
 .st-save { color: #14703a !important; } body.dark .st-save { color: #6ee7a0 !important; } .modal input[type=checkbox], .insp input[type=checkbox], .modal input[type=radio] { width: 24px; height: 24px; accent-color: #1d4ed8; } .stage:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
-.tb-btn.run.on { background: #b45309; color: #fff; } .top-seg button { min-height: 26px; } .top { height: auto; min-height: 46px; } .top .top-seg { overflow: visible; flex-shrink: 0; }
+.tb-btn.run.on { background: #b45309; color: #fff; } .top-seg button { min-height: 26px; } #app { grid-template-rows: auto minmax(0, 1fr) 26px; } .top { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 4px; } .top .top-seg { flex-shrink: 0; }
 /* lista elementów */
 .a11y-lb { font: inherit; font-size: 12px; min-height: 24px; padding: 1px 8px; margin-right: 8px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
 .a11y-lista { width: min(640px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; padding: 16px 18px; border: 1px solid #64748b; border-radius: 12px; background: #fff; color: #16202c; font: 15px/1.5 system-ui, sans-serif; } .a11y-lista::backdrop { background: rgba(0, 0, 0, .5); }

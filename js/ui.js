@@ -33,7 +33,7 @@ UI.redo = () => { if (KL.redo()) { KL.sim.rebuild(); KL.render(); KL.dirty(); } 
 UI.renderTop = () => {
   $('#title').value = KL.P.title; $('#title').style.width = Math.max(140, Math.min(280, KL.measure(KL.P.title, 15, true) + 30)) + 'px'; $('#langBtn').textContent = KL.lang.toUpperCase();
   $$('[data-l]').forEach(el => { const [pl, en] = el.dataset.l.split('|'); if (el.dataset.lt === 'title') el.title = t(pl, en); else if (el.dataset.lt === 'ph') el.placeholder = t(pl, en); else el.textContent = t(pl, en); });
-  $('#undoBtn').disabled = !KL.hist.undo.length; $('#redoBtn').disabled = !KL.hist.redo.length; document.title = `${KL.P.title} – CappySimLogic`;
+  $('#undoBtn').disabled = !KL.hist.undo.length; $('#redoBtn').disabled = !KL.hist.redo.length; KL.tytul();
   $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.style === (KL.P.style || 'ansi'))); UI.simBar();
 };
 UI.simBar = () => { const r = KL.sim.running; const b = $('#runBtn'); if (!b) return; b.textContent = r ? '⏸ ' + t('Pauza', 'Pause') : '▶ ' + t('Start', 'Start'); b.classList.toggle('on', r); $('#speedSel').value = String(KL.P.speed || 2); $('#simInfo').textContent = `t = ${KL.sim.t}`; };
